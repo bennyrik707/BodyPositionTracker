@@ -1,150 +1,59 @@
-/* Body Position Tracker v0.2.6 Styles */
-
 .bpt_settings_container {
+    margin: 8px 0;
     padding: 10px;
-    background: rgba(0, 0, 0, 0.2);
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 8px;
-    margin-top: 8px;
 }
-
-.bpt_settings_group {
-    margin-bottom: 12px;
-}
-
-.bpt_settings_group label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    font-weight: 500;
-}
-
 .bpt_help_text {
-    margin: 4px 0 0 24px;
-    color: var(--SmartThemeBodyColor, #ccc);
-    opacity: 0.8;
-    font-size: 0.85em;
+    margin: 4px 0 0 0;
+    opacity: 0.7;
 }
-
-.bpt_button_row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-}
-
-.bpt_button_row button {
-    flex: 1;
-    min-width: 120px;
-    padding: 6px 12px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-}
-
-.bpt_status_box {
-    margin-top: 10px;
-    padding: 8px 12px;
-    background: rgba(255, 255, 255, 0.05);
-    border-left: 3px solid var(--SmartThemeQuoteColor, #4caf50);
-    border-radius: 4px;
-    font-size: 0.88em;
-}
-
-/* Quick Chat Tracker Button */
-.bpt_chat_quick_btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 8px;
-    margin: 0 4px;
-    font-size: 0.85em;
-    background: var(--SmartThemeBlurTintColor, #2a2b3d);
-    color: var(--SmartThemeBodyColor, #a6e3a1);
-    border: 1px solid var(--SmartThemeBorderColor, #444);
-    border-radius: 6px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-.bpt_chat_quick_btn:hover {
-    background: var(--SmartThemeBorderColor, #3d3e56);
-    color: #fff;
-}
-
-/* Modal Overlay & Dialog */
 .bpt_modal_overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(0, 0, 0, 0.7);
-    z-index: 99999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    backdrop-filter: blur(4px);
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0, 0, 0, 0.75);
+    z-index: 9999;
+    display: flex; justify-content: center; align-items: center;
 }
-
-.bpt_modal_dialog {
-    background: var(--SmartThemeBlurTintColor, #1e1e2e);
-    color: var(--SmartThemeBodyColor, #e0e0e0);
-    border: 1px solid var(--SmartThemeBorderColor, #444);
+.bpt_modal_content {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border: 1px solid #45475a;
     border-radius: 12px;
-    width: 90%;
-    max-width: 650px;
+    width: 90%; max-width: 650px;
     max-height: 85vh;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
 }
-
 .bpt_modal_header {
     padding: 14px 18px;
-    background: rgba(0, 0, 0, 0.3);
-    border-bottom: 1px solid var(--SmartThemeBorderColor, #444);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-weight: bold;
-    font-size: 1.1em;
+    border-bottom: 1px solid #313244;
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: bold; font-size: 1.1em;
 }
-
-.bpt_modal_header .bpt_close_btn {
-    background: transparent;
-    border: none;
-    color: var(--SmartThemeBodyColor, #ccc);
-    font-size: 1.2em;
-    cursor: pointer;
-    padding: 4px 8px;
-}
-
 .bpt_modal_body {
-    padding: 16px;
+    padding: 18px;
     overflow-y: auto;
     flex: 1;
+    white-space: pre-wrap; font-family: monospace; font-size: 0.95em;
+    line-height: 1.5;
 }
-
-.bpt_tracker_code {
-    background: #11111b;
-    color: #a6e3a1;
-    border: 1px solid #313244;
-    border-radius: 6px;
-    padding: 12px;
-    font-family: 'Fira Code', 'Courier New', monospace;
-    font-size: 0.9em;
-    white-space: pre-wrap;
-    word-break: break-word;
-    margin: 0;
-}
-
 .bpt_modal_footer {
     padding: 12px 18px;
-    background: rgba(0, 0, 0, 0.3);
-    border-top: 1px solid var(--SmartThemeBorderColor, #444);
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
+    border-top: 1px solid #313244;
+    display: flex; justify-content: flex-end; gap: 8px;
+}
+.bpt_chat_quick_btn {
+    margin-left: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #cdd6f4;
+    cursor: pointer;
+    font-size: 0.85em;
+}
+.bpt_chat_quick_btn:hover {
+    background: rgba(255, 255, 255, 0.18);
 }
