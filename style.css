@@ -1,59 +1,34 @@
+/* Body Position Tracker v0.3.0 Styles */
 .bpt_settings_container {
     margin: 8px 0;
-    padding: 10px;
-    background: rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
+    padding: 0;
 }
+
+.bpt_settings_group {
+    margin-bottom: 10px;
+}
+
 .bpt_help_text {
-    margin: 4px 0 0 0;
-    opacity: 0.7;
+    margin: 4px 0 0 24px;
+    opacity: 0.75;
 }
-.bpt_modal_overlay {
-    position: fixed;
-    top: 0; left: 0; width: 100vw; height: 100vh;
-    background: rgba(0, 0, 0, 0.75);
-    z-index: 9999;
-    display: flex; justify-content: center; align-items: center;
-}
-.bpt_modal_content {
-    background: #1e1e2e;
-    color: #cdd6f4;
-    border: 1px solid #45475a;
-    border-radius: 12px;
-    width: 90%; max-width: 650px;
-    max-height: 85vh;
-    display: flex; flex-direction: column;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-}
-.bpt_modal_header {
-    padding: 14px 18px;
-    border-bottom: 1px solid #313244;
-    display: flex; justify-content: space-between; align-items: center;
-    font-weight: bold; font-size: 1.1em;
-}
-.bpt_modal_body {
-    padding: 18px;
-    overflow-y: auto;
-    flex: 1;
-    white-space: pre-wrap; font-family: monospace; font-size: 0.95em;
-    line-height: 1.5;
-}
-.bpt_modal_footer {
-    padding: 12px 18px;
-    border-top: 1px solid #313244;
-    display: flex; justify-content: flex-end; gap: 8px;
-}
+
 .bpt_chat_quick_btn {
-    margin-left: 4px;
-    padding: 4px 8px;
+    background: var(--SmartThemeButtonBgColor, rgba(255, 255, 255, 0.1));
+    color: var(--SmartThemeBodyTextColor, #cdd6f4);
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2));
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #cdd6f4;
+    padding: 6px 10px;
+    margin: 0 4px;
     cursor: pointer;
     font-size: 0.85em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
 }
+
 .bpt_chat_quick_btn:hover {
-    background: rgba(255, 255, 255, 0.18);
+    background: var(--SmartThemeButtonHoverBgColor, rgba(255, 255, 255, 0.2));
+    border-color: #a6e3a1;
 }

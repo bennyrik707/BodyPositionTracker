@@ -1,4 +1,4 @@
-// Body Position Tracker v0.2.9 - SillyTavern UI Extension
+// Body Position Tracker v0.3.0 - SillyTavern UI Extension
 
 let getContext, extension_settings, saveSettingsDebounced, setExtensionPrompt;
 let eventSource, event_types, saveChatDebounced, generateQuietPrompt;
@@ -36,6 +36,7 @@ async function loadSTModulesAsync() {
         } catch (e2) {}
     }
 }
+loadSTModulesAsync();
 
 const MODULE_NAME = 'body_position_tracker';
 const PROMPT_INJECTION_KEY = 'body_position_tracker_prompt';
@@ -43,7 +44,7 @@ const PROMPT_INJECTION_KEY = 'body_position_tracker_prompt';
 const DEFAULT_SETTINGS = {
     autoTracking: true,
     hiddenInjection: true,
-    apiMode: 'preset', // 'preset' (Active Profile) | 'select_profile' (Connection Profile) | 'external'
+    apiMode: 'preset', // 'preset' (Active Connection Profile) | 'select_profile' (Connection Profile) | 'external'
     selectedProfile: '',
     externalEndpoint: '',
     externalApiKey: '',
@@ -51,14 +52,15 @@ const DEFAULT_SETTINGS = {
 };
 
 function getSTContext() {
-    if (typeof getContext === 'function') return getContext();
-    if (window.SillyTavern) return window.SillyTavern.getContext();
-    return window;
+    if (typeof getContext === 'function') {
+        try { return getContext(); } catch(e) {}
+    }
+    return window.SillyTavern || window.ST || window || {};
 }
 
 function getSettings() {
     const context = getSTContext();
-    const settingsObj = (context.extension_settings || extension_settings || window.extension_settings || {});
+    const settingsObj = (context.extension_settings || window.extension_settings || {});
     if (!settingsObj[MODULE_NAME]) {
         settingsObj[MODULE_NAME] = { ...DEFAULT_SETTINGS };
     } else {
@@ -68,96 +70,104 @@ function getSettings() {
 }
 
 function updateSettings(newSettings) {
-    const context = getSTContext();
-    const settingsObj = (context.extension_settings || extension_settings || window.extension_settings || {});
-    settingsObj[MODULE_NAME] = { ...getSettings(), ...newSettings };
+    const settings = getSettings();
+    Object.assign(settings, newSettings);
     if (typeof saveSettingsDebounced === 'function') {
         saveSettingsDebounced();
-    } else if (window.saveSettingsDebounced) {
-        window.saveSettingsDebounced();
     }
 }
 
 function getTrackerData() {
     const context = getSTContext();
-    const metadata = context.chatMetadata || window.chatMetadata || {};
-    return metadata[MODULE_NAME] || null;
+    const metadata = context.chatMetadata || (context.chat && context.chat.metadata) || window.chatMetadata;
+    if (metadata && metadata[MODULE_NAME]) {
+        return metadata[MODULE_NAME];
+    }
+    return null;
 }
 
-function saveTrackerData(data) {
+function saveTrackerData(trackerData) {
     const context = getSTContext();
-    let metadata = context.chatMetadata || window.chatMetadata;
-    if (!metadata) {
-        if (context.chat && typeof context.chat === 'object') {
-            context.chat.metadata = context.chat.metadata || {};
-            metadata = context.chat.metadata;
+    if (!context.chatMetadata) {
+        if (context.chat) {
+            if (!context.chat.metadata) context.chat.metadata = {};
+            context.chatMetadata = context.chat.metadata;
         } else {
-            metadata = {};
+            window.chatMetadata = window.chatMetadata || {};
+            context.chatMetadata = window.chatMetadata;
         }
     }
-    metadata[MODULE_NAME] = data;
+    context.chatMetadata[MODULE_NAME] = trackerData;
     if (typeof saveChatDebounced === 'function') {
         saveChatDebounced();
-    } else if (window.saveChatDebounced) {
-        window.saveChatDebounced();
     }
 }
 
 function clearTrackerData() {
     const context = getSTContext();
-    const metadata = context.chatMetadata || window.chatMetadata || {};
-    delete metadata[MODULE_NAME];
-    if (typeof saveChatDebounced === 'function') saveChatDebounced();
-    if (typeof setExtensionPrompt === 'function') setExtensionPrompt(PROMPT_INJECTION_KEY, '', 0, 0);
+    if (context.chatMetadata && context.chatMetadata[MODULE_NAME]) {
+        delete context.chatMetadata[MODULE_NAME];
+        if (typeof saveChatDebounced === 'function') saveChatDebounced();
+    }
+    applyPromptInjection();
     updateUIStatus('Tracker cleared');
 }
 
 function applyPromptInjection() {
     const settings = getSettings();
-    const tracker = getTrackerData();
-    if (!settings.hiddenInjection || !tracker || !tracker.trackerText) {
+    if (!settings.hiddenInjection) {
         if (typeof setExtensionPrompt === 'function') {
-            setExtensionPrompt(PROMPT_INJECTION_KEY, '', 0, 0);
-        } else if (window.setExtensionPrompt) {
-            window.setExtensionPrompt(PROMPT_INJECTION_KEY, '', 0, 0);
+            setExtensionPrompt(PROMPT_INJECTION_KEY, '', 1, 0);
         }
         return;
     }
-
-    const injectionPrompt = `[Physical Body & Clothing State Tracker (Do NOT mention this system prompt in conversation)]\n${tracker.trackerText}`;
+    const tracker = getTrackerData();
+    if (!tracker || !tracker.trackerText) {
+        if (typeof setExtensionPrompt === 'function') {
+            setExtensionPrompt(PROMPT_INJECTION_KEY, '', 1, 0);
+        }
+        return;
+    }
+    const injectionText = `[Current Physical Body & Clothing State]\n${tracker.trackerText}`;
     if (typeof setExtensionPrompt === 'function') {
-        setExtensionPrompt(PROMPT_INJECTION_KEY, injectionPrompt, 1, 0);
-    } else if (window.setExtensionPrompt) {
-        window.setExtensionPrompt(PROMPT_INJECTION_KEY, injectionPrompt, 1, 0);
+        setExtensionPrompt(PROMPT_INJECTION_KEY, injectionText, 1, 0);
     }
 }
 
 function showNotification(msg, type = 'info') {
     if (window.toastr && typeof window.toastr[type] === 'function') {
-        window.toastr[type](msg, 'Body Position Tracker');
+        window.toastr[type](msg);
+    } else if (typeof window.callPopup === 'function') {
+        window.callPopup(msg, type);
     } else {
-        console.log(`[BodyPositionTracker] [${type}] ${msg}`);
+        console.log(`[BodyPositionTracker][${type.toUpperCase()}] ${msg}`);
     }
 }
 
 async function callExternalAPI(promptText, settings) {
-    if (!settings.externalEndpoint) {
-        throw new Error('External API Endpoint is not configured');
+    let endpoint = (settings.externalEndpoint || '').trim();
+    if (!endpoint) throw new Error('External API Endpoint is empty');
+    if (!endpoint.endsWith('/chat/completions') && !endpoint.endsWith('/generate')) {
+        if (endpoint.endsWith('/')) endpoint = endpoint.slice(0, -1);
+        endpoint += '/chat/completions';
     }
+
     const headers = { 'Content-Type': 'application/json' };
     if (settings.externalApiKey) {
-        headers['Authorization'] = `Bearer ${settings.externalApiKey}`;
+        headers['Authorization'] = `Bearer ${settings.externalApiKey.trim()}`;
     }
+
     const bodyData = {
-        model: settings.externalModel || 'gpt-3.5-turbo',
+        model: settings.externalModel || 'default',
         messages: [
-            { role: 'system', content: 'You are a precise physical scene & posture analyzer.' },
+            { role: 'system', content: 'You are a precise character body state analyzer. Output ONLY the state tracking format requested.' },
             { role: 'user', content: promptText }
         ],
-        temperature: 0.3
+        temperature: 0.2,
+        max_tokens: 400
     };
 
-    const response = await fetch(settings.externalEndpoint, {
+    const response = await fetch(endpoint, {
         method: 'POST',
         headers: headers,
         body: JSON.stringify(bodyData)
@@ -165,7 +175,7 @@ async function callExternalAPI(promptText, settings) {
 
     if (!response.ok) {
         const errBody = await response.text();
-        throw new Error(`External API Error ${response.status}: ${errBody.slice(0, 120)}`);
+        throw new Error(`External API Error ${response.status}: ${errBody.slice(0, 100)}`);
     }
 
     const data = await response.json();
@@ -178,33 +188,40 @@ async function callExternalAPI(promptText, settings) {
     }
 }
 
-// Strict Validator specifically for ST Connection Profile Names
+// Strict validator to ensure ONLY human-readable Connection Profile names are listed
 function isValidConnectionProfileName(name) {
     if (!name || typeof name !== 'string') return false;
     const s = name.trim();
-    if (!s) return false;
-    
-    // Ignore numeric indices or samplers
+    if (s.length < 2 || s.length > 60) return false;
+
+    // Reject numbers / UUIDs / hashes / internal IDs
     if (/^\d+$/.test(s)) return false;
     if (/^[0-9]+(\.[0-9]+)?$/.test(s)) return false;
-    
-    // Ignore System/Placeholders
+    if (/^[0-9a-fA-F\-]{12,}$/.test(s)) return false;
+    if (/^[0-9_]{8,}$/.test(s)) return false;
+    if (/^profile[-_]/i.test(s)) return false;
+    if (/^[a-f0-9]{8}-[a-f0-9]{4}/i.test(s)) return false;
+
+    // Reject placeholders and system defaults
     const lower = s.toLowerCase();
-    if (lower.startsWith('--') || lower.includes('select profile') || lower.includes('select preset') || lower === 'none' || lower === 'default') return false;
-    
-    // Ignore Sampler/Model Parameter Keys
+    if (lower.startsWith('--') || lower.startsWith('(') || lower.includes('select') || lower.includes('choose') || lower === 'none' || lower === 'default' || lower === 'null' || lower === 'undefined') return false;
+
+    // Reject technical keys and samplers
     const forbiddenKeys = [
         'temperature', 'top_p', 'min_p', 'top_k', 'typical_p', 'rep_pen', 
         'presence_penalty', 'frequency_penalty', 'max_tokens', 'token_budget', 
-        'gui_scale', 'context_size', 'chat_completion_source', 'api_key', 'api_url'
+        'gui_scale', 'context_size', 'chat_completion_source', 'api_key', 'api_url',
+        'endpoint', 'model', 'key', 'id', 'name', 'type', 'custom_include_template'
     ];
     if (forbiddenKeys.includes(lower)) return false;
-    if (s.includes('{') || s.includes('}') || s.includes('<') || s.includes('>')) return false;
+
+    // Reject symbols and code syntax
+    if (s.includes('{') || s.includes('}') || s.includes('[') || s.includes(']') || s.includes('<') || s.includes('>') || s.includes('=') || s.includes(';')) return false;
 
     return true;
 }
 
-// Populate ONLY Connection Profiles (Exclude Chat Completion / Sampler Presets)
+// Populate Connection Profiles
 function populateSTProfiles() {
     const profileSelect = $('#bpt_profile_select');
     if (!profileSelect.length) return;
@@ -212,31 +229,26 @@ function populateSTProfiles() {
     const context = getSTContext();
     const profileSet = new Set();
 
-    // 1. Target specifically Connection Profile Dropdowns in ST UI (API Connections Panel)
+    // 1. Scan ONLY Connection Profile Select Dropdowns in ST UI
     const targetSelectors = [
         '#connection_profile',
         '#connection_profile_select',
-        'select#connection_profile',
-        'select[id*="connection_profile"]',
-        'select[id*="connection_preset"]'
+        'select#connection_profile'
     ];
 
     targetSelectors.forEach(selector => {
         $(selector).find('option').each(function() {
-            const val = $(this).val() || $(this).text();
-            const text = $(this).text() || val;
-            [val, text].forEach(str => {
-                if (str && typeof str === 'string') {
-                    const trimmed = str.trim();
-                    if (isValidConnectionProfileName(trimmed)) {
-                        profileSet.add(trimmed);
-                    }
+            const text = $(this).text() || $(this).val();
+            if (text && typeof text === 'string') {
+                const trimmed = text.trim();
+                if (isValidConnectionProfileName(trimmed)) {
+                    profileSet.add(trimmed);
                 }
-            });
+            }
         });
     });
 
-    // 2. Target Connection Profile Objects/Arrays in ST Memory
+    // 2. Scan Connection Profiles in ST Memory (Using Object.values to get clean names, NOT Object.keys)
     const connectionSources = [
         window.connection_profiles,
         context.connection_profiles,
@@ -253,24 +265,23 @@ function populateSTProfiles() {
                 if (typeof item === 'string') {
                     name = item;
                 } else if (item && typeof item === 'object' && item !== null) {
-                    name = item.name || item.title || item.id || '';
+                    name = item.name || item.title || item.label || '';
                 }
                 if (name && isValidConnectionProfileName(name)) {
                     profileSet.add(name.trim());
                 }
             });
         } else if (src && typeof src === 'object' && src !== null) {
-            Object.keys(src).forEach(key => {
-                if (isValidConnectionProfileName(key)) {
-                    profileSet.add(key.trim());
-                } else {
-                    const item = src[key];
-                    if (item && typeof item === 'object' && item !== null) {
-                        const name = item.name || item.title || item.id;
-                        if (name && isValidConnectionProfileName(name)) {
-                            profileSet.add(name.trim());
-                        }
-                    }
+            // Use Object.values so we inspect profile objects and get item.name (e.g. "My OpenAI")
+            Object.values(src).forEach(item => {
+                let name = '';
+                if (typeof item === 'string') {
+                    name = item;
+                } else if (item && typeof item === 'object' && item !== null) {
+                    name = item.name || item.title || item.label || '';
+                }
+                if (name && isValidConnectionProfileName(name)) {
+                    profileSet.add(name.trim());
                 }
             });
         }
@@ -308,26 +319,25 @@ async function updateTrackerFromScene(isManualTrigger = false) {
 
     const charName = context.name2 || 'NPC';
     const userName = context.name1 || 'Player';
-    const recentMessages = chat.slice(-6);
-    let conversationText = '';
 
-    recentMessages.forEach(msg => {
-        const sender = msg.is_user ? userName : (msg.name || charName);
-        const text = (msg.mes || '').replace(/<[^>]*>/g, '').trim();
-        if (text) conversationText += `${sender}: ${text}\n\n`;
-    });
+    // Build focused conversation history snippet (last 3 messages)
+    const recentMessages = chat.slice(-3);
+    const conversationText = recentMessages.map(m => {
+        const sender = m.name || (m.is_user ? userName : charName);
+        return `${sender}: ${m.mes || ''}`;
+    }).join('\n');
 
-    const currentTracker = getTrackerData();
-    const previousState = currentTracker ? currentTracker.trackerText : 'None (Initial state)';
+    const trackerData = getTrackerData();
+    const previousState = trackerData ? trackerData.trackerText : 'None (First state initialization)';
 
-    const systemExtractionPrompt = `Analyze the physical state, posture, and clothing of ${charName} based on the recent conversation.
+    const systemExtractionPrompt = `Analyze the current scene and update the body position and clothing tracker for ${charName}.
 
-RULES:
-1. Focus ONLY on physical stance, body position, limbs, head/face expression, and state of clothes.
-2. Do NOT write, infer, modify, or output actions, thoughts, or speech for ${userName} (${userName} is the player character).
+STRICT INSTRUCTIONS:
+1. Focus strictly on ${charName}.
+2. Do NOT write, infer, modify, or output actions, thoughts, or speech for ${userName}.
 3. Do NOT invent movements or body position changes that were NOT explicitly described or physically implied in the scene.
-4. Keep descriptions concise, factual, and accurate to the latest scene context.
-5. If an aspect (e.g. footwear, clothing) was not mentioned, retain the previous state.
+4. If a body part position was not mentioned or changed, preserve the PREVIOUS TRACKER STATE for that body part.
+5. Provide concise, objective descriptions.
 6. Output ONLY the updated tracker block using the EXACT structure below. Do NOT add conversation text, notes, or explanations.
 
 PREVIOUS TRACKER STATE:
@@ -348,11 +358,11 @@ Right leg/foot: [Stance, leg position, footwear]
 ===END ${charName} Body Position Tracker===`;
 
     isUpdating = true;
-    let apiLabel = 'ST Active Connection Profile';
+    let apiLabel = 'ST Active Profile';
     if (settings.apiMode === 'external') apiLabel = 'External API';
-    else if (settings.apiMode === 'select_profile') apiLabel = `Connection Profile (${settings.selectedProfile || 'Selected'})`;
+    else if (settings.apiMode === 'select_profile') apiLabel = `Profile (${settings.selectedProfile || 'Selected'})`;
 
-    updateUIStatus(`Updating background tracker via ${apiLabel}...`, true);
+    updateUIStatus(`Updating tracker via ${apiLabel}...`, true);
     if (isManualTrigger) showNotification(`Requesting update via ${apiLabel}...`, 'info');
 
     try {
@@ -365,14 +375,14 @@ Right leg/foot: [Stance, leg position, footwear]
 
             if (typeof quietPromptFn === 'function') {
                 if (settings.apiMode === 'select_profile' && settings.selectedProfile) {
-                    const originalProfile = $('#connection_profile').val() || $('#connection_profile_select').val() || window.selected_connection_profile;
+                    const originalProfile = $('#connection_profile').val() || $('#connection_profile_select').val();
                     try {
-                        if (typeof window.loadConnectionProfile === 'function') {
-                            await window.loadConnectionProfile(settings.selectedProfile);
-                        } else if (typeof window.selectConnectionProfile === 'function') {
+                        if (typeof window.selectConnectionProfile === 'function') {
                             await window.selectConnectionProfile(settings.selectedProfile);
+                        } else if (typeof window.loadConnectionProfile === 'function') {
+                            await window.loadConnectionProfile(settings.selectedProfile);
                         } else {
-                            const domProfileSelect = $('#connection_profile, #connection_profile_select, select[id*="connection_profile"]').first();
+                            const domProfileSelect = $('#connection_profile, #connection_profile_select').first();
                             if (domProfileSelect.length) {
                                 domProfileSelect.val(settings.selectedProfile).trigger('change');
                             }
@@ -380,12 +390,12 @@ Right leg/foot: [Stance, leg position, footwear]
                         response = await quietPromptFn(systemExtractionPrompt, true, false);
                     } finally {
                         if (originalProfile) {
-                            if (typeof window.loadConnectionProfile === 'function') {
-                                await window.loadConnectionProfile(originalProfile);
-                            } else if (typeof window.selectConnectionProfile === 'function') {
+                            if (typeof window.selectConnectionProfile === 'function') {
                                 await window.selectConnectionProfile(originalProfile);
+                            } else if (typeof window.loadConnectionProfile === 'function') {
+                                await window.loadConnectionProfile(originalProfile);
                             } else {
-                                const domProfileSelect = $('#connection_profile, #connection_profile_select, select[id*="connection_profile"]').first();
+                                const domProfileSelect = $('#connection_profile, #connection_profile_select').first();
                                 if (domProfileSelect.length) {
                                     domProfileSelect.val(originalProfile).trigger('change');
                                 }
@@ -418,39 +428,51 @@ Right leg/foot: [Stance, leg position, footwear]
         }
     } catch (err) {
         console.error('BodyPositionTracker: Update error', err);
-        updateUIStatus(`Update failed: ${err.message}`);
-        showNotification(`Tracker update failed: ${err.message}`, 'error');
+        updateUIStatus('Tracker update failed');
+        if (isManualTrigger) showNotification(`Tracker update failed: ${err.message}`, 'error');
     } finally {
         isUpdating = false;
     }
 }
 
-function parseTrackerResponse(responseText, charName) {
-    const header = `===${charName} Body Position Tracker===`;
-    const footer = `===END ${charName} Body Position Tracker===`;
-    const startIdx = responseText.indexOf(header);
-    const endIdx = responseText.indexOf(footer);
+// Clean parsing of AI response to extract ONLY the formatted block
+function parseTrackerResponse(rawText, charName) {
+    if (!rawText) return '';
+    let text = rawText.trim();
 
-    if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
-        return responseText.substring(startIdx, endIdx + footer.length).trim();
+    const startMarker = `===${charName} Body Position Tracker===`;
+    const endMarker = `===END ${charName} Body Position Tracker===`;
+
+    if (text.includes(startMarker) && text.includes(endMarker)) {
+        const startIndex = text.indexOf(startMarker);
+        const endIndex = text.indexOf(endMarker) + endMarker.length;
+        return text.substring(startIndex, endIndex).trim();
+    } else if (text.includes(startMarker)) {
+        const startIndex = text.indexOf(startMarker);
+        return text.substring(startIndex).trim();
     }
-    return responseText.trim();
+
+    // Fallback: Strip conversational filler if LLM omitted markers
+    text = text.replace(/^(Here is|Sure|Updated tracker|Sure, here is).+?:\n/i, '');
+    return `===${charName} Body Position Tracker===\n${text}\n===END ${charName} Body Position Tracker===`;
 }
 
 function injectChatQuickButton() {
     if ($('#bpt_chat_quick_btn').length > 0) return;
-    const targetBar = $('#send_form, #chat_form, .chat_form_controls, #send_textarea').first();
-    if (!targetBar.length) return;
+
+    const chatForm = $('#send_form, #chat_form, .chat_form').first();
+    if (!chatForm.length) return;
 
     const quickBtnHtml = `
-    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.2.9)" type="button">
-        👶 Tracker
+    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.3.0)" type="button">
+        <i class="fa-solid fa-child-reaching"></i> <span>Tracker</span>
     </button>`;
 
-    if ($('#send_button').length) {
-        $('#send_button').before(quickBtnHtml);
+    const sendBtn = chatForm.find('#send_textarea, #send_btn, .send_button, textarea').last();
+    if (sendBtn.length) {
+        sendBtn.before(quickBtnHtml);
     } else {
-        targetBar.append(quickBtnHtml);
+        chatForm.append(quickBtnHtml);
     }
 
     $('#bpt_chat_quick_btn').on('click', function(e) {
@@ -460,47 +482,41 @@ function injectChatQuickButton() {
 }
 
 function showTrackerModal() {
-    $('.bpt_modal_overlay').remove();
-
-    const tracker = getTrackerData();
-    const trackerText = tracker && tracker.trackerText ? tracker.trackerText : '(ไม่มีข้อมูลตำแหน่งร่างกายปัจจุบัน - กด Refresh เพื่อประมวลผล)';
     const context = getSTContext();
     const charName = context.name2 || 'NPC';
+    const tracker = getTrackerData();
+
+    let contentHtml = '';
+    if (tracker && tracker.trackerText) {
+        contentHtml = `<pre style="white-space: pre-wrap; word-break: break-word; font-family: monospace; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 6px; font-size: 0.9em;">${escapeHtml(tracker.trackerText)}</pre>`;
+    } else {
+        contentHtml = `<p><i>ไม่พบข้อมูล Body Position Tracker ในแชทนี้ (จะอัปเดตให้อัตโนมัติเมื่อ NPC ตอบ หรือกด Refresh)</i></p>`;
+    }
 
     const modalHtml = `
-    <div class="bpt_modal_overlay">
-        <div class="bpt_modal_content">
-            <div class="bpt_modal_header">
-                <span>👶 Body Position Tracker — ${escapeHtml(charName)}</span>
-                <button id="bpt_modal_close_icon" class="menu_button" style="padding:2px 8px;">&times;</button>
+    <div id="bpt_modal" class="bpt_modal_overlay" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 20px;">
+        <div class="bpt_modal_content" style="background: var(--SmartThemeBodyColor, #1e1e2e); color: var(--SmartThemeBodyTextColor, #cdd6f4); border: 1px solid var(--SmartThemeBorderColor, #45475a); border-radius: 10px; max-width: 600px; width: 100%; max-height: 80vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
+            <div style="padding: 14px 18px; border-bottom: 1px solid var(--SmartThemeBorderColor, #45475a); display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin: 0; font-size: 1.1em;"><i class="fa-solid fa-child-reaching"></i> ${escapeHtml(charName)} - Body Position Tracker</h3>
+                <button id="bpt_modal_close" class="menu_button" style="padding: 4px 10px;">✕</button>
             </div>
-            <div class="bpt_modal_body">${escapeHtml(trackerText)}</div>
-            <div class="bpt_modal_footer">
-                <button id="bpt_modal_btn_refresh" class="menu_button"><i class="fa-solid fa-arrows-rotate"></i> Refresh Tracker</button>
-                <button id="bpt_modal_btn_close" class="menu_button">Close</button>
+            <div style="padding: 18px; overflow-y: auto; flex: 1;">
+                ${contentHtml}
+            </div>
+            <div style="padding: 12px 18px; border-top: 1px solid var(--SmartThemeBorderColor, #45475a); display: flex; gap: 10px; justify-content: flex-end;">
+                <button id="bpt_modal_refresh" class="menu_button"><i class="fa-solid fa-arrows-rotate"></i> Refresh Tracker</button>
+                <button id="bpt_modal_close_btn" class="menu_button">ปิด</button>
             </div>
         </div>
     </div>`;
 
+    $('#bpt_modal').remove();
     $('body').append(modalHtml);
 
-    $('#bpt_modal_close_icon, #bpt_modal_btn_close').on('click', function() {
-        $('.bpt_modal_overlay').remove();
-    });
-
-    $('.bpt_modal_overlay').on('click', function(e) {
-        if ($(e.target).hasClass('bpt_modal_overlay')) {
-            $('.bpt_modal_overlay').remove();
-        }
-    });
-
-    $('#bpt_modal_btn_refresh').on('click', async function() {
-        showNotification('กำลังประมวลผลตำแหน่งร่างกาย...', 'info');
-        await updateTrackerFromScene(true);
-        const updatedTracker = getTrackerData();
-        if (updatedTracker && updatedTracker.trackerText) {
-            $('.bpt_modal_body').text(updatedTracker.trackerText);
-        }
+    $('#bpt_modal_close, #bpt_modal_close_btn').on('click', () => $('#bpt_modal').remove());
+    $('#bpt_modal_refresh').on('click', () => {
+        $('#bpt_modal').remove();
+        updateTrackerFromScene(true);
     });
 }
 
@@ -515,29 +531,24 @@ function escapeHtml(str) {
 }
 
 function updateUIStatus(text, isBusy = false) {
-    const statusSpan = $('#bpt_status_text');
-    if (!statusSpan.length) return;
-    if (text) {
-        statusSpan.text(`Status: ${text}`);
-    } else {
-        const tracker = getTrackerData();
-        if (tracker && tracker.updatedAtMessageId !== undefined) {
-            statusSpan.text(`Status: Updated at message #${tracker.updatedAtMessageId + 1}`);
-        } else {
-            statusSpan.text('Status: Ready');
-        }
+    const statusEl = $('#bpt_status_text');
+    if (statusEl.length) {
+        statusEl.text(text || 'Tracker Ready');
+        if (isBusy) statusEl.css('color', '#f9e2af');
+        else statusEl.css('color', '#a6e3a1');
     }
 }
 
 function onMessageReceived() {
-    setTimeout(() => {
-        updateTrackerFromScene(false);
-    }, 1000);
+    const settings = getSettings();
+    if (settings.autoTracking) {
+        setTimeout(() => updateTrackerFromScene(false), 1000);
+    }
 }
 
 function onChatChanged() {
     applyPromptInjection();
-    updateUIStatus();
+    updateUIStatus('Tracker ready');
 }
 
 let isInitialized = false;
@@ -557,7 +568,7 @@ function initExtension() {
         <div id="body_position_tracker_settings" class="bpt_settings_container">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.2.9)</b>
+                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.3.0)</b>
                     <div class="inline-drawer-icon fa-solid fa-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
@@ -593,30 +604,30 @@ function initExtension() {
                             <select id="bpt_profile_select" class="text_pole" style="flex: 1;">
                                 <option value="">-- กำลังโหลด Connection Profiles --</option>
                             </select>
-                            <button id="bpt_btn_refresh_profiles" class="menu_button" title="Refresh Connection Profiles"><i class="fa-solid fa-arrows-rotate"></i></button>
+                            <button id="bpt_btn_refresh_profiles" class="menu_button" title="Refresh Profile List"><i class="fa-solid fa-arrows-rotate"></i></button>
                         </div>
                     </div>
 
                     <div id="bpt_external_api_container" class="bpt_settings_group" style="display: none; border-left: 3px solid #74c7ec; padding-left: 10px; margin-top: 8px;">
                         <label for="bpt_external_endpoint"><small><b>API Endpoint (OpenAI Compatible):</b></small></label>
-                        <input type="text" id="bpt_external_endpoint" class="text_pole" style="width: 100%; margin-top: 2px;" placeholder="https://api.openai.com/v1/chat/completions" />
+                        <input type="text" id="bpt_external_endpoint" class="text_pole" placeholder="https://api.openai.com/v1" style="width: 100%; margin-top: 2px;" />
                         
-                        <label for="bpt_external_api_key" style="margin-top: 6px; display: block;"><small><b>API Key (ถ้ามี):</b></small></label>
-                        <input type="password" id="bpt_external_api_key" class="text_pole" style="width: 100%; margin-top: 2px;" placeholder="sk-..." />
-                        
+                        <label for="bpt_external_api_key" style="margin-top: 6px; display: block;"><small><b>API Key:</b></small></label>
+                        <input type="password" id="bpt_external_api_key" class="text_pole" placeholder="sk-..." style="width: 100%; margin-top: 2px;" />
+
                         <label for="bpt_external_model" style="margin-top: 6px; display: block;"><small><b>Model Name:</b></small></label>
-                        <input type="text" id="bpt_external_model" class="text_pole" style="width: 100%; margin-top: 2px;" placeholder="gpt-3.5-turbo" />
+                        <input type="text" id="bpt_external_model" class="text_pole" placeholder="gpt-4o-mini" style="width: 100%; margin-top: 2px;" />
                     </div>
 
                     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 10px 0;" />
 
-                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <button id="bpt_btn_view" class="menu_button" style="flex: 1;"><i class="fa-solid fa-eye"></i> View Tracker</button>
-                        <button id="bpt_btn_refresh" class="menu_button" style="flex: 1;"><i class="fa-solid fa-rotate-right"></i> Refresh Now</button>
-                        <button id="bpt_btn_clear" class="menu_button" style="flex: 1; background: rgba(243, 139, 168, 0.2);"><i class="fa-solid fa-trash-can"></i> Clear Chat Data</button>
+                        <button id="bpt_btn_refresh" class="menu_button" style="flex: 1;"><i class="fa-solid fa-rotate"></i> Refresh Scene</button>
+                        <button id="bpt_btn_clear" class="menu_button red_button" style="flex: 0 0 auto;" title="Clear Chat Tracker"><i class="fa-solid fa-trash"></i></button>
                     </div>
 
-                    <div style="margin-top: 8px; text-align: right; font-size: 0.8em; opacity: 0.7;">
+                    <div style="margin-top: 10px; font-size: 0.85em; opacity: 0.8;">
                         <span id="bpt_status_text">Tracker Status: Ready</span>
                     </div>
                 </div>
@@ -689,6 +700,8 @@ function initExtension() {
         }
     });
 
+    injectChatQuickButton();
+
     const context = getSTContext();
     const eventBus = context.eventSource || eventSource || window.eventSource;
     const events = context.event_types || event_types || window.event_types;
@@ -705,16 +718,15 @@ function initExtension() {
         }
     }
 
-    injectChatQuickButton();
     applyPromptInjection();
     updateUIStatus();
     isInitialized = true;
-    console.log('[BodyPositionTracker] Initialized successfully (v0.2.9).');
+    console.log('[BodyPositionTracker] Initialized successfully (v0.3.0).');
 }
 
-async function tryInit() {
-    await loadSTModulesAsync();
+function tryInit() {
     initExtension();
+    injectChatQuickButton();
     if (!isInitialized) {
         setTimeout(initExtension, 500);
         setTimeout(initExtension, 1500);
