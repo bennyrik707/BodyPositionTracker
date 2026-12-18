@@ -1,6 +1,6 @@
 # Body Position Tracker (v0.2.3) - SillyTavern Extension
 
-Extension สำหรับ **SillyTavern** ติดตามตำแหน่งร่างกาย Posture และสภาพเสื้อผ้าของ NPC ที่กำลังมีปฏิสัมพันธ์กับตัวละครผู้เล่น (Awa) แบบเรียลไทม์เบื้องหลัง (Scene Tracking) และแทรก Context กลับเข้าโมเดลอัตโนมัติผ่าน **Hidden Prompt Injection**
+Extension สำหรับ **SillyTavern** ติดตามตำแหน่งร่างกาย Posture และสภาพเสื้อผ้าของ NPC ที่กำลังมีปฏิสัมพันธ์กับตัวละครผู้เล่น แบบเรียลไทม์เบื้องหลัง (Scene Tracking) และแทรก Context กลับเข้าโมเดลอัตโนมัติผ่าน **Hidden Prompt Injection**
 
 ---
 
