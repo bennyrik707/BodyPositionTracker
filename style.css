@@ -1,4 +1,4 @@
-/* Body Position Tracker v0.2.3 Styles */
+/* Body Position Tracker v0.2.5 Styles */
 
 .bpt_settings_container {
     padding: 10px;
@@ -50,6 +50,36 @@
     border-left: 3px solid var(--SmartThemeQuoteColor, #4caf50);
     border-radius: 4px;
     font-size: 0.88em;
+}
+
+/* Quick Chat Tracker Button */
+.bpt_chat_quick_btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 5px 10px;
+    margin: 0 4px;
+    font-size: 0.85em;
+    background: var(--SmartThemeBlurTintColor, rgba(30, 30, 46, 0.85));
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2));
+    border-radius: 6px;
+    color: var(--SmartThemeBodyColor, #e0e0e0);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    z-index: 10;
+}
+
+.bpt_chat_quick_btn:hover {
+    background: var(--SmartThemeQuoteColor, #4caf50);
+    color: #ffffff;
+    border-color: #4caf50;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.4);
+}
+
+.bpt_chat_quick_btn i {
+    font-size: 1.1em;
 }
 
 /* Modal Overlay & Dialog */
