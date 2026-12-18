@@ -1,4 +1,4 @@
-// Body Position Tracker v0.3.5 - SillyTavern UI Extension
+// Body Position Tracker v0.3.7 - SillyTavern UI Extension
 
 let getContext, extension_settings, saveSettingsDebounced, setExtensionPrompt;
 let eventSource, event_types, saveChatDebounced, generateQuietPrompt;
@@ -53,8 +53,22 @@ const DEFAULT_SETTINGS = {
     selectedProfile: '',
     externalEndpoint: '',
     externalApiKey: '',
-    externalModel: 'gpt-3.5-turbo'
+    externalModel: 'gpt-3.5-turbo',
+    modalThemeStyle: 'theme', // 'theme', 'chat_bubble', 'glass', 'dark'
+    fontStyle: 'theme',       // 'theme', 'monospace', 'sans-serif', 'serif', 'custom'
+    customFont: ''
 };
+
+function getFontFamilyCSS(fontStyle, customFont) {
+    if (fontStyle === 'monospace') return "font-family: monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;";
+    if (fontStyle === 'sans-serif') return "font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;";
+    if (fontStyle === 'serif') return "font-family: Georgia, Cambria, 'Times New Roman', Times, serif;";
+    if (fontStyle === 'custom' && customFont && customFont.trim()) {
+        const fontName = customFont.trim().replace(/"/g, '');
+        return `font-family: "${fontName}", sans-serif;`;
+    }
+    return "font-family: var(--SmartThemeFontFamily, inherit);";
+}
 
 function getSTContext() {
     if (typeof getContext === 'function') {
@@ -497,7 +511,7 @@ function injectChatQuickButton() {
 
     const sendForm = $('#send_form, #chat_form, .chat_form, #form_sheath').first();
     if (sendForm.length) {
-        const btnHtml = `<button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.3.5)" type="button"><i class="fa-solid fa-child-reaching"></i> <span>Tracker</span></button>`;
+        const btnHtml = `<button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.3.7)" type="button"><i class="fa-solid fa-child-reaching"></i> <span>Tracker</span></button>`;
         sendForm.append(btnHtml);
         $('#bpt_chat_quick_btn').on('click', function(e) {
             e.preventDefault();
@@ -510,25 +524,33 @@ function showTrackerModal() {
     const context = getSTContext();
     const charName = context.name2 || 'NPC';
     const tracker = getTrackerData();
+    const settings = getSettings();
+
+    const fontCSS = getFontFamilyCSS(settings.fontStyle, settings.customFont);
+
+    let modalStyleClass = 'bpt_style_theme';
+    if (settings.modalThemeStyle === 'chat_bubble') modalStyleClass = 'bpt_style_chat_bubble';
+    else if (settings.modalThemeStyle === 'glass') modalStyleClass = 'bpt_style_glass';
+    else if (settings.modalThemeStyle === 'dark') modalStyleClass = 'bpt_style_dark';
 
     let contentHtml = '';
     if (tracker && tracker.trackerText) {
-        contentHtml = `<pre style="white-space: pre-wrap; word-break: break-word; font-family: monospace; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 6px; font-size: 0.9em; margin: 0;">${escapeHtml(tracker.trackerText)}</pre>`;
+        contentHtml = `<pre class="bpt_content_box" style="white-space: pre-wrap; word-break: break-word; padding: 14px; border-radius: 8px; font-size: 0.9em; margin: 0; ${fontCSS}">${escapeHtml(tracker.trackerText)}</pre>`;
     } else {
-        contentHtml = `<p><i>ไม่พบข้อมูล Body Position Tracker ในแชทนี้ (จะอัปเดตให้อัตโนมัติเมื่อ NPC ตอบ หรือกด Refresh Scene)</i></p>`;
+        contentHtml = `<p style="${fontCSS}"><i>ไม่พบข้อมูล Body Position Tracker ในแชทนี้ (จะอัปเดตให้อัตโนมัติเมื่อ NPC ตอบ หรือกด Refresh Scene)</i></p>`;
     }
 
     const modalHtml = `
     <div id="bpt_modal" class="bpt_modal_overlay">
-        <div class="bpt_modal_content">
-            <div style="padding: 14px 18px; border-bottom: 1px solid var(--SmartThemeBorderColor, #45475a); display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="margin: 0; font-size: 1.1em;"><i class="fa-solid fa-child-reaching"></i> ${escapeHtml(charName)} - Body Position Tracker</h3>
+        <div class="bpt_modal_content ${modalStyleClass}" style="${fontCSS}">
+            <div style="padding: 14px 18px; border-bottom: 1px solid var(--SmartThemeBorderColor, rgba(255,255,255,0.15)); display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin: 0; font-size: 1.1em; ${fontCSS}"><i class="fa-solid fa-child-reaching"></i> ${escapeHtml(charName)} - Body Position Tracker</h3>
                 <button id="bpt_modal_close" class="menu_button" style="padding: 4px 10px;">✕</button>
             </div>
             <div style="padding: 18px; overflow-y: auto; flex: 1;">
                 ${contentHtml}
             </div>
-            <div style="padding: 12px 18px; border-top: 1px solid var(--SmartThemeBorderColor, #45475a); display: flex; gap: 10px; justify-content: flex-end;">
+            <div style="padding: 12px 18px; border-top: 1px solid var(--SmartThemeBorderColor, rgba(255,255,255,0.15)); display: flex; gap: 10px; justify-content: flex-end;">
                 <button id="bpt_modal_refresh" class="menu_button"><i class="fa-solid fa-arrows-rotate"></i> Refresh Scene</button>
                 <button id="bpt_modal_close_btn" class="menu_button">ปิด</button>
             </div>
@@ -593,7 +615,7 @@ function initExtension() {
         <div id="body_position_tracker_settings" class="bpt_settings_container">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.3.5)</b>
+                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.3.7)</b>
                     <div class="inline-drawer-icon fa-solid fa-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
@@ -626,6 +648,34 @@ function initExtension() {
                     <div class="bpt_settings_group" style="margin-top: 8px;">
                         <label for="bpt_extraction_prompt"><small><b>รูปแบบคำสั่งวิเคราะห์ฉาก (System Extraction Prompt):</b></small></label>
                         <textarea id="bpt_extraction_prompt" class="text_pole" rows="3" style="width: 100%; font-family: monospace; font-size: 0.85em; margin-top: 4px;" placeholder="Review the scene and then fill in or update the Body Position Tracker for {char}..."></textarea>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 10px 0;" />
+
+                    <div class="bpt_settings_group">
+                        <label for="bpt_modal_style"><b>สไตล์กรอบแสดงผล (Tracker Window Style):</b></label>
+                        <select id="bpt_modal_style" class="text_pole" style="width: 100%; margin-top: 4px;">
+                            <option value="theme">ยึดตามธีมหลัก SillyTavern (Theme Native)</option>
+                            <option value="chat_bubble">สไตล์กล่องแชท (Chat Bubble Style)</option>
+                            <option value="glass">สไตล์กระจกใส (Glassmorphism)</option>
+                            <option value="dark">สไตล์มืด คอนทราสต์สูง (Dark High Contrast)</option>
+                        </select>
+                    </div>
+
+                    <div class="bpt_settings_group" style="margin-top: 8px;">
+                        <label for="bpt_font_style"><b>ฟอนต์แสดงผล (Tracker Font):</b></label>
+                        <select id="bpt_font_style" class="text_pole" style="width: 100%; margin-top: 4px;">
+                            <option value="theme">ยึดตามฟอนต์หลักของธีม (SillyTavern Theme Font)</option>
+                            <option value="monospace">Monospace (ความกว้างคงที่ - อ่านเป็นระเบียบ)</option>
+                            <option value="sans-serif">Sans-Serif (ฟอนต์มาตรฐานไร้เชิง)</option>
+                            <option value="serif">Serif (ฟอนต์มีเชิง)</option>
+                            <option value="custom">กำหนดฟอนต์เอง (Custom Font Name)</option>
+                        </select>
+                    </div>
+
+                    <div id="bpt_custom_font_container" class="bpt_settings_group" style="display: none; margin-top: 6px; padding-left: 10px; border-left: 3px solid #f9e2af;">
+                        <label for="bpt_custom_font"><small><b>ชื่อฟอนต์ที่ต้องการใช้งาน (Custom Font Family):</b></small></label>
+                        <input type="text" id="bpt_custom_font" class="text_pole" placeholder="เช่น Sarabun, Kanit, Fira Code, Courier New" style="width: 100%; margin-top: 2px;" />
                     </div>
 
                     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 10px 0;" />
@@ -706,6 +756,28 @@ function initExtension() {
         updateSettings({ extractionPrompt: $(this).val() });
     });
 
+    $('#bpt_modal_style').val(settings.modalThemeStyle || 'theme').on('change', function() {
+        updateSettings({ modalThemeStyle: $(this).val() });
+    });
+
+    $('#bpt_font_style').val(settings.fontStyle || 'theme').on('change', function() {
+        const val = $(this).val();
+        updateSettings({ fontStyle: val });
+        if (val === 'custom') {
+            $('#bpt_custom_font_container').slideDown(200);
+        } else {
+            $('#bpt_custom_font_container').slideUp(200);
+        }
+    });
+
+    if ((settings.fontStyle || 'theme') === 'custom') {
+        $('#bpt_custom_font_container').show();
+    }
+
+    $('#bpt_custom_font').val(settings.customFont || '').on('input change', function() {
+        updateSettings({ customFont: $(this).val() });
+    });
+
     $('#bpt_api_mode').val(settings.apiMode || 'preset').on('change', function() {
         const val = $(this).val();
         updateSettings({ apiMode: val });
@@ -781,7 +853,7 @@ function initExtension() {
     applyPromptInjection();
     updateUIStatus();
     isInitialized = true;
-    console.log('[BodyPositionTracker] Initialized successfully (v0.3.5).');
+    console.log('[BodyPositionTracker] Initialized successfully (v0.3.7).');
 }
 
 function tryInit() {

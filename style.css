@@ -1,4 +1,4 @@
-/* Body Position Tracker v0.3.5 - Extension Styles */
+/* Body Position Tracker v0.3.7 - Extension Styles */
 
 .bpt_settings_container {
     margin: 8px 0;
@@ -34,7 +34,7 @@
     border-color: #a6e3a1;
 }
 
-/* Modal Overlay & Modal Content Centering for Desktop & Mobile Phones */
+/* Modal Overlay & Modal Content Centering */
 .bpt_modal_overlay {
     position: fixed !important;
     top: 0 !important;
@@ -53,9 +53,6 @@
 }
 
 .bpt_modal_content {
-    background: var(--SmartThemeBodyColor, #1e1e2e) !important;
-    color: var(--SmartThemeBodyTextColor, #cdd6f4) !important;
-    border: 1px solid var(--SmartThemeBorderColor, #45475a) !important;
     border-radius: 12px !important;
     width: 92% !important;
     max-width: 550px !important;
@@ -63,9 +60,68 @@
     display: flex !important;
     flex-direction: column !important;
     overflow: hidden !important;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6) !important;
     margin: auto !important;
     box-sizing: border-box !important;
+    transition: all 0.2s ease;
+}
+
+/* Theme Styles for Tracker Modal */
+/* 1. Theme Native (Default): Adopts SillyTavern's active theme variables directly */
+.bpt_style_theme {
+    background: var(--SmartThemeBodyColor, #1e1e2e) !important;
+    color: var(--SmartThemeFontColor, var(--SmartThemeBodyTextColor, #cdd6f4)) !important;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2)) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6) !important;
+}
+
+.bpt_style_theme .bpt_content_box {
+    background: var(--SmartThemeChatWindowColor, rgba(0, 0, 0, 0.25)) !important;
+    color: var(--SmartThemeBodyTextColor, inherit) !important;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.15)) !important;
+}
+
+/* 2. Chat Bubble Style: Matches chat bubbles */
+.bpt_style_chat_bubble {
+    background: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, #2a2a3c)) !important;
+    color: var(--SmartThemeBodyTextColor, #cdd6f4) !important;
+    border: 1px solid var(--SmartThemeBorderColor, #585b70) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7) !important;
+}
+
+.bpt_style_chat_bubble .bpt_content_box {
+    background: rgba(0, 0, 0, 0.35) !important;
+    color: var(--SmartThemeBodyTextColor, inherit) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* 3. Glassmorphism */
+.bpt_style_glass {
+    background: rgba(30, 30, 46, 0.85) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    color: #cdd6f4 !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7) !important;
+}
+
+.bpt_style_glass .bpt_content_box {
+    background: rgba(0, 0, 0, 0.4) !important;
+    color: #cdd6f4 !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+}
+
+/* 4. Dark High Contrast */
+.bpt_style_dark {
+    background: #11111b !important;
+    color: #cdd6f4 !important;
+    border: 1px solid #313244 !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8) !important;
+}
+
+.bpt_style_dark .bpt_content_box {
+    background: #181825 !important;
+    color: #a6e3a1 !important;
+    border: 1px solid #45475a !important;
 }
 
 @media screen and (max-width: 768px) {
