@@ -1,4 +1,4 @@
-// Body Position Tracker v0.4.3 - SillyTavern UI Extension
+// Body Position Tracker v0.4.4 - SillyTavern UI Extension
 
 let getContext, extension_settings, saveSettingsDebounced, setExtensionPrompt;
 let eventSource, event_types, saveChatDebounced, generateQuietPrompt;
@@ -611,20 +611,19 @@ function injectChatQuickButton() {
     }
     if ($('#bpt_chat_quick_btn').length > 0) return;
 
-    const targetContainer = $('#send_form, #form_sheath, #chat_form, .chat_form').first();
-    if (!targetContainer.length) return;
+    const chatForm = $('#send_form, #chat_form, .chat_form').first();
+    if (!chatForm.length) return;
 
     const quickBtnHtml = `
-    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.4.3)" type="button">
+    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.4.4)" type="button">
         <i class="fa-solid fa-child-reaching"></i> <span>Tracker</span>
     </button>`;
 
-    // Place button nicely in the input action toolbar (next to Send button or extra buttons), without disrupting text area
-    const sendOrExtraBtn = targetContainer.find('#send_but, #send_btn, .send_button, #extra_buttons').first();
-    if (sendOrExtraBtn.length) {
-        sendOrExtraBtn.before(quickBtnHtml);
+    const sendBtn = chatForm.find('#send_textarea, #send_btn, .send_button, textarea').last();
+    if (sendBtn.length) {
+        sendBtn.before(quickBtnHtml);
     } else {
-        targetContainer.append(quickBtnHtml);
+        chatForm.append(quickBtnHtml);
     }
 
     $('#bpt_chat_quick_btn').on('click', function(e) {
@@ -722,7 +721,7 @@ function initExtension() {
         <div id="body_position_tracker_settings" class="bpt_settings_container">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.4.3)</b>
+                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.4.4)</b>
                     <div class="inline-drawer-icon fa-solid fa-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
@@ -1059,7 +1058,7 @@ function initExtension() {
     applyPromptInjection();
     updateUIStatus();
     isInitialized = true;
-    console.log('[BodyPositionTracker] Initialized successfully (v0.4.3).');
+    console.log('[BodyPositionTracker] Initialized successfully (v0.4.4).');
 }
 
 function tryInit() {
