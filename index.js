@@ -1,4 +1,4 @@
-// Body Position Tracker v0.3.9 - SillyTavern UI Extension
+// Body Position Tracker v0.4.0 - SillyTavern UI Extension
 
 let getContext, extension_settings, saveSettingsDebounced, setExtensionPrompt;
 let eventSource, event_types, saveChatDebounced, generateQuietPrompt;
@@ -396,8 +396,7 @@ async function updateTrackerFromScene(isManualTrigger = false) {
     const conversationText = recentMessages.map(m => {
         const sender = m.name || (m.is_user ? userName : charName);
         return `${sender}: ${m.mes || ''}`;
-    }).join('
-');
+    }).join('\n');
 
     const trackerData = getTrackerData();
     const previousState = trackerData ? trackerData.trackerText : 'None (First state initialization)';
@@ -530,7 +529,7 @@ function injectChatQuickButton() {
 
     const sendForm = $('#send_form, #chat_form, .chat_form, #form_sheath').first();
     if (sendForm.length) {
-        const btnHtml = `<button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.3.9)" type="button"><i class="fa-solid fa-child-reaching"></i> <span>Tracker</span></button>`;
+        const btnHtml = `<button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.4.0)" type="button"><i class="fa-solid fa-child-reaching"></i> <span>Tracker</span></button>`;
         sendForm.append(btnHtml);
         $('#bpt_chat_quick_btn').on('click', function(e) {
             e.preventDefault();
@@ -668,7 +667,7 @@ function initExtension() {
         <div id="body_position_tracker_settings" class="bpt_settings_container">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.3.9)</b>
+                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.4.0)</b>
                     <div class="inline-drawer-icon fa-solid fa-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
@@ -1007,7 +1006,7 @@ function initExtension() {
     applyPromptInjection();
     updateUIStatus();
     isInitialized = true;
-    console.log('[BodyPositionTracker] Initialized successfully (v0.3.9).');
+    console.log('[BodyPositionTracker] Initialized successfully (v0.4.0).');
 }
 
 function tryInit() {

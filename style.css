@@ -1,4 +1,4 @@
-/* Body Position Tracker v0.3.9 - Extension Styles */
+/* Body Position Tracker v0.4.0 - Extension Styles */
 
 .bpt_settings_container {
     margin: 8px 0;
@@ -34,7 +34,7 @@
     border-color: #a6e3a1;
 }
 
-/* Modal Overlay & Modal Content Centering */
+/* Modal Overlay & Centering */
 .bpt_modal_overlay {
     position: fixed !important;
     top: 0 !important;
@@ -65,13 +65,12 @@
     transition: all 0.2s ease;
 }
 
-/* Theme Styles for Tracker Modal */
-/* 1. Theme Native (Default): Adopts SillyTavern's active theme variables + Wallpaper Blending */
+/* Modal Theme Preset Styles */
 .bpt_style_theme {
     background: var(--SmartThemeBodyColor, rgba(30, 30, 46, 0.85)) !important;
     color: var(--SmartThemeFontColor, var(--SmartThemeBodyTextColor, #cdd6f4)) !important;
     border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2)) !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6) !important;
 }
 
 .bpt_style_theme .bpt_content_box {
@@ -80,9 +79,8 @@
     border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.15)) !important;
 }
 
-/* 2. Chat Bubble Style */
 .bpt_style_chat_bubble {
-    background: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, #2a2a3c)) !important;
+    background: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, rgba(42, 42, 60, 0.9))) !important;
     color: var(--SmartThemeBodyTextColor, #cdd6f4) !important;
     border: 1px solid var(--SmartThemeBorderColor, #585b70) !important;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7) !important;
@@ -94,21 +92,19 @@
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
 }
 
-/* 3. Glassmorphism */
 .bpt_style_glass {
-    background: rgba(30, 30, 46, 0.75) !important;
+    background: rgba(30, 30, 46, 0.65) !important;
     color: #cdd6f4 !important;
     border: 1px solid rgba(255, 255, 255, 0.25) !important;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7) !important;
 }
 
 .bpt_style_glass .bpt_content_box {
-    background: rgba(0, 0, 0, 0.35) !important;
+    background: rgba(0, 0, 0, 0.4) !important;
     color: #cdd6f4 !important;
     border: 1px solid rgba(255, 255, 255, 0.15) !important;
 }
 
-/* 4. Dark High Contrast */
 .bpt_style_dark {
     background: #11111b !important;
     color: #cdd6f4 !important;
