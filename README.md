@@ -1,24 +1,25 @@
-# Body Position Tracker (v0.2.5) - SillyTavern Extension
+# Body Position Tracker (v0.2.6) - SillyTavern Extension
 
-Extension สำหรับ **SillyTavern** ติดตามตำแหน่งร่างกาย Posture และสภาพเสื้อผ้าของ NPC ที่กำลังมีปฏิสัมพันธ์กับตัวละครผู้เล่น (Player Character / Awa) แบบเรียลไทม์เบื้องหลัง (Scene Tracking)
-
----
-
-## 🌟 คุณสมบัติใหม่ใน v0.2.5
-
-1. **ปุ่ม Quick View Tracker หน้าช่องแชท (Chat Bar Button)**:
-   - สามารถกดเปิดดูข้อมูลตำแหน่งร่างกาย (View Tracker) ได้โดยตรงจากหน้าช่องแชท ไม่ต้องคอยสลับเข้าเมนู Extensions ด้านบน
-2. **รองรับ Connection Profile (API Connection Profiles)**:
-   - เลือกใช้ **Connection Profile** ใน SillyTavern สำหรับการประมวลผลฉากเบื้องหลังแยกต่างหากได้ (เช่น ใช้ Connection Profile ของโมเดลเล็ก/เร็วสำหรับการติดตามร่างกาย โดยไม่กระทบ Profile หลักของการคุย RP)
-3. **Multi-Source Profile Scanner**:
-   - ดึงรายชื่อ Connection Profile และ Preset ทั้งหมดที่มีอยู่ใน SillyTavern ขึ้นมาให้เลือกใน Dropdown อัตโนมัติ พร้อมปุ่ม 🔄 รีเฟรช
+Extension สำหรับ **SillyTavern** ที่ช่วยติดตามตำแหน่งร่างกาย Posture และสภาพเสื้อผ้าของ NPC ที่กำลังมีปฏิสัมพันธ์โดยตรงกับตัวละครผู้เล่น (Awa) แบบเรียลไทม์เบื้องหลัง (Scene Tracking) และแทรกข้อมูล Context ซ่อนผ่าน **Hidden Prompt Injection**
 
 ---
 
-## 🛠️ วิธีการติดตั้งผ่าน GitHub
+## 🌟 คุณสมบัติหลักในเวอร์ชัน 0.2.6
 
-1. อัปโหลดไฟล์ในโฟลเดอร์นี้ขึ้น **GitHub Repository** (ต้องเป็น Public)
-2. เปิด SillyTavern -> ไปที่เมนู **Extensions (ไอคอนปลั๊กไฟ 🔌)**
-3. กด **Install Extension** ใส่ URL GitHub แล้วกด **Install**
-4. กด **Refresh หน้าเว็บ (F5)** 1 ครั้ง
-5. จะพบปุ่ม **Tracker** ปรากฏอยู่ที่หน้าช่องแชท และพบเมนูตั้งค่า **Body Position Tracker (v0.2.5)** ในแท็บ Extensions
+1. **Connection Profiles Support (ดึงและเลือก Connection Profile ที่ตั้งไว้)**:
+   - สามารถเลือก **Connection Profile** (ที่ตั้งค่า API, Endpoint, Model และ Key ไว้ใน SillyTavern) สำหรับประมวลผล Scene Tracking เบื้องหลังได้โดยตรง
+   - สลับ Profile ทำงานเบื้องหลังอัตโนมัติ แล้วคืนค่ากลับเป็น Active Connection Profile เดิม
+2. **Quick Tracker Button หน้าช่องแชท**:
+   - ปุ่ม **`[ 👶 Tracker ]`** ข้างช่องพิมพ์แชทสำหรับเปิดดูตำแหน่งร่างกายได้ทันทีโดยไม่ต้องสลับเข้าเมนู Extensions
+3. **Active NPC Focused Tracking**:
+   - ติดตามเฉพาะ NPC ที่กำลังมีปฏิสัมพันธ์กับตัวละครผู้เล่นเท่านั้น ไม่ติดตามทุกคนพร้อมกัน
+4. **Hidden Prompt Injection**:
+   - แทรกข้อมูล Tracker เข้า Context ของโมเดลโดยอัตโนมัติผ่าน `setExtensionPrompt()` โดยไม่ปรากฏใน Chat Log
+
+---
+
+## 🛠️ วิธีการติดตั้งและอัปเดตผ่าน GitHub
+
+1. ดาวน์โหลดไฟล์ `BodyPositionTracker-0.2.6.zip` และแตกไฟล์
+2. นำไฟล์ทั้ง 4 ไฟล์ (`manifest.json`, `index.js`, `style.css`, `README.md`) ขึ้นอัปโหลดทับไฟล์เดิมบน GitHub Repository
+3. เปิด SillyTavern แล้วกด **Refresh หน้าเว็บ (F5)** 1 ครั้ง
