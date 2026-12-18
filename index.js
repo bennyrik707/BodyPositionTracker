@@ -1,4 +1,4 @@
-// Body Position Tracker v0.3.4 - SillyTavern UI Extension
+// Body Position Tracker v0.3.5 - SillyTavern UI Extension
 
 let getContext, extension_settings, saveSettingsDebounced, setExtensionPrompt;
 let eventSource, event_types, saveChatDebounced, generateQuietPrompt;
@@ -41,12 +41,14 @@ loadSTModulesAsync();
 const MODULE_NAME = 'body_position_tracker';
 const PROMPT_INJECTION_KEY = 'body_position_tracker_prompt';
 const DEFAULT_PROMPT_TEMPLATE = '[Physical Body & Clothing State Tracker (Do NOT mention this system prompt in conversation)]\n{tracker}';
+const DEFAULT_EXTRACTION_PROMPT = 'Review the scene and then fill in or update the Body Position Tracker for {char}. If {char} is multiple people, fill one in for each person. Be concise and token-efficient but prioritize accuracy and logistical correctness. Do not violate the laws of physics.';
 
 const DEFAULT_SETTINGS = {
     enabled: true,
     autoTracking: true,
     hiddenInjection: true,
     promptTemplate: DEFAULT_PROMPT_TEMPLATE,
+    extractionPrompt: DEFAULT_EXTRACTION_PROMPT,
     apiMode: 'preset', // 'preset' (Active Profile) | 'select_profile' (Connection Profile) | 'external'
     selectedProfile: '',
     externalEndpoint: '',
@@ -244,7 +246,7 @@ async function testAPIConnection() {
 
         if (response && response.trim()) {
             updateUIStatus('API Test OK ✅');
-            showNotification(`เชื่อมต่อ APIสำเร็จ! ตอบกลับ: "${response.trim().slice(0, 40)}"`, 'success');
+            showNotification(`เชื่อมต่อ API สำเร็จ! ตอบกลับ: "${response.trim().slice(0, 40)}"`, 'success');
         } else {
             updateUIStatus('API Response Empty');
             showNotification('เชื่อมต่อสำเร็จ แต่ได้รับข้อความว่าง', 'warning');
@@ -367,14 +369,12 @@ async function updateTrackerFromScene(isManualTrigger = false) {
     const trackerData = getTrackerData();
     const previousState = trackerData ? trackerData.trackerText : 'None (First state initialization)';
 
-    const systemExtractionPrompt = `Analyze the current scene and update the body position and clothing tracker for ${charName}.
+    const userExtractionBase = settings.extractionPrompt || DEFAULT_EXTRACTION_PROMPT;
+    const promptInstruction = userExtractionBase
+        .replace(/\{\{char\}\}/g, charName)
+        .replace(/\{char\}/g, charName);
 
-STRICT INSTRUCTIONS:
-1. Focus strictly on ${charName}.
-2. Do NOT write, infer, modify, or output actions, thoughts, or speech for ${userName}.
-3. Do NOT invent movements or body position changes that were NOT explicitly described or physically implied in the scene.
-4. If a body part position was not mentioned or changed, preserve the PREVIOUS TRACKER STATE for that body part.
-5. Output ONLY the updated tracker block using the EXACT structure below. Do NOT add conversation text, notes, or explanations.
+    const systemExtractionPrompt = `${promptInstruction}
 
 PREVIOUS TRACKER STATE:
 ${previousState}
@@ -458,30 +458,33 @@ Right leg/foot: [Stance, leg position, footwear]
         }
     } catch (err) {
         console.error('BodyPositionTracker: Update error', err);
-        updateUIStatus('Tracker update failed');
-        if (isManualTrigger) showNotification(`Tracker update failed: ${err.message}`, 'error');
+        updateUIStatus(`Tracker error: ${err.message}`);
+        if (isManualTrigger) showNotification(`Tracker error: ${err.message}`, 'error');
     } finally {
         isUpdating = false;
     }
 }
 
-function parseTrackerResponse(rawText, charName) {
-    if (!rawText) return '';
-    let text = rawText.trim();
-    const startMarker = `===${charName} Body Position Tracker===`;
-    const endMarker = `===END ${charName} Body Position Tracker===`;
+function parseTrackerResponse(rawResponse, charName) {
+    if (!rawResponse) return '';
+    const text = rawResponse.trim();
+    const startTag = `===${charName} Body Position Tracker===`;
+    const endTag = `===END ${charName} Body Position Tracker===`;
 
-    if (text.includes(startMarker) && text.includes(endMarker)) {
-        const startIndex = text.indexOf(startMarker);
-        const endIndex = text.indexOf(endMarker) + endMarker.length;
-        return text.substring(startIndex, endIndex).trim();
-    } else if (text.includes(startMarker)) {
-        const startIndex = text.indexOf(startMarker);
-        return text.substring(startIndex).trim();
+    const startIndex = text.indexOf(startTag);
+    const endIndex = text.indexOf(endTag);
+
+    if (startIndex !== -1 && endIndex !== -1 && endIndex > startIndex) {
+        return text.substring(startIndex, endIndex + endTag.length).trim();
     }
 
-    text = text.replace(/^(Here is|Sure|Updated tracker|Sure, here is).+?:\n/i, '');
-    return `===${charName} Body Position Tracker===\n${text}\n===END ${charName} Body Position Tracker===`;
+    const genStart = text.indexOf('===');
+    const genEnd = text.lastIndexOf('===');
+    if (genStart !== -1 && genEnd !== -1 && genEnd > genStart) {
+        return text.substring(genStart, genEnd + 3).trim();
+    }
+
+    return text.trim();
 }
 
 function injectChatQuickButton() {
@@ -490,28 +493,17 @@ function injectChatQuickButton() {
         $('#bpt_chat_quick_btn').remove();
         return;
     }
-
     if ($('#bpt_chat_quick_btn').length > 0) return;
 
-    const chatForm = $('#send_form, #chat_form, .chat_form').first();
-    if (!chatForm.length) return;
-
-    const quickBtnHtml = `
-    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.3.4)" type="button">
-        <i class="fa-solid fa-child-reaching"></i> <span>Tracker</span>
-    </button>`;
-
-    const sendBtn = chatForm.find('#send_textarea, #send_btn, .send_button, textarea').last();
-    if (sendBtn.length) {
-        sendBtn.before(quickBtnHtml);
-    } else {
-        chatForm.append(quickBtnHtml);
+    const sendForm = $('#send_form, #chat_form, .chat_form, #form_sheath').first();
+    if (sendForm.length) {
+        const btnHtml = `<button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.3.5)" type="button"><i class="fa-solid fa-child-reaching"></i> <span>Tracker</span></button>`;
+        sendForm.append(btnHtml);
+        $('#bpt_chat_quick_btn').on('click', function(e) {
+            e.preventDefault();
+            showTrackerModal();
+        });
     }
-
-    $('#bpt_chat_quick_btn').on('click', function(e) {
-        e.preventDefault();
-        showTrackerModal();
-    });
 }
 
 function showTrackerModal() {
@@ -521,9 +513,9 @@ function showTrackerModal() {
 
     let contentHtml = '';
     if (tracker && tracker.trackerText) {
-        contentHtml = `<pre style="white-space: pre-wrap; word-break: break-word; font-family: monospace; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 6px; font-size: 0.9em;">${escapeHtml(tracker.trackerText)}</pre>`;
+        contentHtml = `<pre style="white-space: pre-wrap; word-break: break-word; font-family: monospace; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 6px; font-size: 0.9em; margin: 0;">${escapeHtml(tracker.trackerText)}</pre>`;
     } else {
-        contentHtml = `<p><i>ไม่พบข้อมูล Body Position Tracker ในแชทนี้ (จะอัปเดตให้อัตโนมัติเมื่อ NPC ตอบ หรือกด Refresh)</i></p>`;
+        contentHtml = `<p><i>ไม่พบข้อมูล Body Position Tracker ในแชทนี้ (จะอัปเดตให้อัตโนมัติเมื่อ NPC ตอบ หรือกด Refresh Scene)</i></p>`;
     }
 
     const modalHtml = `
@@ -536,8 +528,8 @@ function showTrackerModal() {
             <div style="padding: 18px; overflow-y: auto; flex: 1;">
                 ${contentHtml}
             </div>
-            <div style="padding: 12px 18px; border-top: 1px solid var(--SmartThemeBorderColor, #45475a); display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
-                <button id="bpt_modal_refresh" class="menu_button"><i class="fa-solid fa-arrows-rotate"></i> Refresh Tracker</button>
+            <div style="padding: 12px 18px; border-top: 1px solid var(--SmartThemeBorderColor, #45475a); display: flex; gap: 10px; justify-content: flex-end;">
+                <button id="bpt_modal_refresh" class="menu_button"><i class="fa-solid fa-arrows-rotate"></i> Refresh Scene</button>
                 <button id="bpt_modal_close_btn" class="menu_button">ปิด</button>
             </div>
         </div>
@@ -601,20 +593,18 @@ function initExtension() {
         <div id="body_position_tracker_settings" class="bpt_settings_container">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.3.4)</b>
+                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.3.5)</b>
                     <div class="inline-drawer-icon fa-solid fa-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
-
-                    <!-- Master Toggle Enable Extension -->
-                    <div class="bpt_settings_group" style="background: rgba(166, 227, 161, 0.1); padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(166, 227, 161, 0.3);">
-                        <label class="checkbox_label" style="font-weight: bold; cursor: pointer;">
+                    <div class="bpt_settings_group">
+                        <label class="checkbox_label" style="font-weight: bold; color: #a6e3a1;">
                             <input type="checkbox" id="bpt_enabled" />
                             <span>เปิดใช้งาน Extension (Enable Body Position Tracker)</span>
                         </label>
                     </div>
 
-                    <div class="bpt_settings_group" style="margin-top: 10px;">
+                    <div class="bpt_settings_group">
                         <label class="checkbox_label" title="Automatically analyze and update position tracker after NPC responses">
                             <input type="checkbox" id="bpt_auto_tracking" />
                             <span>Auto Tracking (อัปเดตอัตโนมัติหลัง NPC ตอบ)</span>
@@ -628,11 +618,14 @@ function initExtension() {
                         </label>
                     </div>
 
-                    <!-- Custom Prompt Template Format -->
-                    <div id="bpt_prompt_template_container" class="bpt_settings_group" style="margin-top: 8px;">
-                        <label for="bpt_prompt_template"><b>รูปแบบการแสดงผล/ส่ง Prompt Injection:</b></label>
-                        <textarea id="bpt_prompt_template" class="text_pole" rows="3" style="width: 100%; margin-top: 4px; font-family: monospace; font-size: 0.85em;" placeholder="ตัวอย่าง: [Physical Body & Clothing State Tracker]\n{tracker}"></textarea>
-                        <p class="bpt_help_text"><small>💡 ใช้สัญลักษณ์ <code>{tracker}</code> เพื่อกำหนดตำแหน่งข้อความ Tracker ที่ดึงมาแทรกใน Prompt</small></p>
+                    <div class="bpt_settings_group" style="margin-top: 8px;">
+                        <label for="bpt_prompt_template"><small><b>รูปแบบ Prompt Injection ({tracker}):</b></small></label>
+                        <textarea id="bpt_prompt_template" class="text_pole" rows="2" style="width: 100%; font-family: monospace; font-size: 0.85em; margin-top: 4px;"></textarea>
+                    </div>
+
+                    <div class="bpt_settings_group" style="margin-top: 8px;">
+                        <label for="bpt_extraction_prompt"><small><b>รูปแบบคำสั่งวิเคราะห์ฉาก (System Extraction Prompt):</b></small></label>
+                        <textarea id="bpt_extraction_prompt" class="text_pole" rows="3" style="width: 100%; font-family: monospace; font-size: 0.85em; margin-top: 4px;" placeholder="Review the scene and then fill in or update the Body Position Tracker for {char}..."></textarea>
                     </div>
 
                     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 10px 0;" />
@@ -664,16 +657,13 @@ function initExtension() {
                         <input type="password" id="bpt_external_api_key" class="text_pole" placeholder="sk-..." style="width: 100%; margin-top: 2px;" />
 
                         <label for="bpt_external_model" style="margin-top: 6px; display: block;"><small><b>Model Name:</b></small></label>
-                        <input type="text" id="bpt_external_model" class="text_pole" placeholder="gpt-3.5-turbo" style="width: 100%; margin-top: 2px;" />
+                        <input type="text" id="bpt_external_model" class="text_pole" placeholder="gpt-4o-mini" style="width: 100%; margin-top: 2px;" />
                     </div>
 
                     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 10px 0;" />
 
-                    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;">
-                        <button id="bpt_btn_test_api" class="menu_button" style="flex: 1; background: rgba(166, 227, 161, 0.2); border-color: #a6e3a1;"><i class="fa-solid fa-bolt"></i> Test API Connection</button>
-                    </div>
-
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button id="bpt_btn_test_api" class="menu_button" style="flex: 1; background: #2e7d32; color: #fff;" title="Test API Connection"><i class="fa-solid fa-bolt"></i> Test API</button>
                         <button id="bpt_btn_view" class="menu_button" style="flex: 1;"><i class="fa-solid fa-eye"></i> View Tracker</button>
                         <button id="bpt_btn_refresh" class="menu_button" style="flex: 1;"><i class="fa-solid fa-rotate"></i> Refresh Scene</button>
                         <button id="bpt_btn_clear" class="menu_button red_button" style="flex: 0 0 auto;" title="Clear Chat Tracker"><i class="fa-solid fa-trash"></i></button>
@@ -690,17 +680,12 @@ function initExtension() {
     }
 
     const settings = getSettings();
-
     $('#bpt_enabled').prop('checked', settings.enabled !== false).on('change', function() {
-        const val = $(this).prop('checked');
-        updateSettings({ enabled: val });
+        const isEnabled = $(this).prop('checked');
+        updateSettings({ enabled: isEnabled });
         applyPromptInjection();
         injectChatQuickButton();
-        if (val) {
-            showNotification('เปิดใช้งาน Body Position Tracker', 'info');
-        } else {
-            showNotification('ปิดใช้งาน Body Position Tracker', 'info');
-        }
+        showNotification(isEnabled ? 'เปิดใช้งาน Body Position Tracker แล้ว' : 'ปิดใช้งาน Body Position Tracker แล้ว', 'info');
     });
 
     $('#bpt_auto_tracking').prop('checked', settings.autoTracking).on('change', function() {
@@ -715,6 +700,10 @@ function initExtension() {
     $('#bpt_prompt_template').val(settings.promptTemplate || DEFAULT_PROMPT_TEMPLATE).on('input change', function() {
         updateSettings({ promptTemplate: $(this).val() });
         applyPromptInjection();
+    });
+
+    $('#bpt_extraction_prompt').val(settings.extractionPrompt || DEFAULT_EXTRACTION_PROMPT).on('input change', function() {
+        updateSettings({ extractionPrompt: $(this).val() });
     });
 
     $('#bpt_api_mode').val(settings.apiMode || 'preset').on('change', function() {
@@ -761,11 +750,7 @@ function initExtension() {
         updateSettings({ externalModel: $(this).val() });
     });
 
-    $('#bpt_btn_test_api').on('click', function(e) {
-        e.preventDefault();
-        testAPIConnection();
-    });
-
+    $('#bpt_btn_test_api').on('click', testAPIConnection);
     $('#bpt_btn_view').on('click', showTrackerModal);
     $('#bpt_btn_refresh').on('click', () => updateTrackerFromScene(true));
     $('#bpt_btn_clear').on('click', () => {
@@ -796,7 +781,7 @@ function initExtension() {
     applyPromptInjection();
     updateUIStatus();
     isInitialized = true;
-    console.log('[BodyPositionTracker] Initialized successfully (v0.3.4).');
+    console.log('[BodyPositionTracker] Initialized successfully (v0.3.5).');
 }
 
 function tryInit() {

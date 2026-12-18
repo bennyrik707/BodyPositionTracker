@@ -1,9 +1,10 @@
-# Body Position Tracker v0.3.4 (SillyTavern UI Extension)
+# Body Position Tracker v0.3.5 for SillyTavern
 
-## Features
-- Base v0.3.0 core.
-- **Centered Tracker Modal for Mobile Phones**: Correctly centers the View Tracker popup dialog on all mobile devices.
-- **Master Enable/Disable Toggle**: Turn extension on or off easily from settings.
-- **Custom Prompt Injection Template**: Customize the exact template string for prompt injection using `{tracker}` placeholder.
-- **Connection Profile Selector**: Select dedicated connection profiles without polluting sampler presets.
-- **Test API Connection**: Quick diagnostic button to verify API setup.
+User Interface Extension for SillyTavern that tracks physical body stance, limbs, clothing state, and posture for characters during roleplay scenes.
+
+## Features (v0.3.5)
+- Master Enable/Disable Toggle
+- Custom System Extraction Prompt & Response Format matching exact prompt specifications
+- Custom Hidden Prompt Injection Template
+- API Connection Selector & Connection Profile support
+- Mobile Centered Modal Display for iPhone / iPad
