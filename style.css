@@ -1,4 +1,4 @@
-/* Body Position Tracker v0.4.0 - Extension Styles */
+/* Body Position Tracker v0.4.1 - Extension Styles */
 
 .bpt_settings_container {
     margin: 8px 0;
@@ -34,7 +34,7 @@
     border-color: #a6e3a1;
 }
 
-/* Modal Overlay & Centering */
+/* Modal Overlay & Centering for Desktop and Mobile */
 .bpt_modal_overlay {
     position: fixed !important;
     top: 0 !important;
@@ -53,75 +53,88 @@
 }
 
 .bpt_modal_content {
-    border-radius: 12px !important;
-    width: 92% !important;
-    max-width: 550px !important;
-    max-height: 80vh !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-    margin: auto !important;
-    box-sizing: border-box !important;
-    transition: all 0.2s ease;
+    border-radius: 12px;
+    width: 92%;
+    max-width: 550px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    margin: auto;
+    box-sizing: border-box;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, backdrop-filter 0.2s ease;
 }
 
-/* Modal Theme Preset Styles */
+/* Theme Presets */
 .bpt_style_theme {
-    background: var(--SmartThemeBodyColor, rgba(30, 30, 46, 0.85)) !important;
-    color: var(--SmartThemeFontColor, var(--SmartThemeBodyTextColor, #cdd6f4)) !important;
-    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2)) !important;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6) !important;
+    background: var(--bpt-bg-color, var(--SmartThemeBodyColor, #1e1e2e));
+    color: var(--bpt-text-color, var(--SmartThemeFontColor, var(--SmartThemeBodyTextColor, #cdd6f4)));
+    border: 1px solid var(--bpt-border-color, var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2)));
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
 }
 
 .bpt_style_theme .bpt_content_box {
-    background: var(--SmartThemeChatWindowColor, rgba(0, 0, 0, 0.25)) !important;
-    color: var(--SmartThemeBodyTextColor, inherit) !important;
-    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.15)) !important;
+    background: var(--SmartThemeChatWindowColor, rgba(0, 0, 0, 0.25));
+    color: inherit;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.15));
 }
 
 .bpt_style_chat_bubble {
-    background: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, rgba(42, 42, 60, 0.9))) !important;
-    color: var(--SmartThemeBodyTextColor, #cdd6f4) !important;
-    border: 1px solid var(--SmartThemeBorderColor, #585b70) !important;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7) !important;
+    background: var(--bpt-bg-color, var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, #2a2a3c)));
+    color: var(--bpt-text-color, var(--SmartThemeBodyTextColor, #cdd6f4));
+    border: 1px solid var(--bpt-border-color, var(--SmartThemeBorderColor, #585b70));
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.7);
 }
 
 .bpt_style_chat_bubble .bpt_content_box {
-    background: rgba(0, 0, 0, 0.35) !important;
-    color: var(--SmartThemeBodyTextColor, inherit) !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    background: rgba(0, 0, 0, 0.35);
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .bpt_style_glass {
-    background: rgba(30, 30, 46, 0.65) !important;
-    color: #cdd6f4 !important;
-    border: 1px solid rgba(255, 255, 255, 0.25) !important;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7) !important;
+    background: var(--bpt-bg-color, rgba(30, 30, 46, 0.85));
+    color: var(--bpt-text-color, #cdd6f4);
+    border: 1px solid var(--bpt-border-color, rgba(255, 255, 255, 0.25));
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
 }
 
 .bpt_style_glass .bpt_content_box {
-    background: rgba(0, 0, 0, 0.4) !important;
-    color: #cdd6f4 !important;
-    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    background: rgba(0, 0, 0, 0.4);
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .bpt_style_dark {
-    background: #11111b !important;
-    color: #cdd6f4 !important;
-    border: 1px solid #313244 !important;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8) !important;
+    background: var(--bpt-bg-color, #11111b);
+    color: var(--bpt-text-color, #cdd6f4);
+    border: 1px solid var(--bpt-border-color, #313244);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8);
 }
 
 .bpt_style_dark .bpt_content_box {
-    background: #181825 !important;
-    color: #a6e3a1 !important;
-    border: 1px solid #45475a !important;
+    background: #181825;
+    color: var(--bpt-text-color, #a6e3a1);
+    border: 1px solid #45475a;
+}
+
+.bpt_style_custom {
+    background: var(--bpt-bg-color, #1e1e2e);
+    color: var(--bpt-text-color, #cdd6f4);
+    border: 1px solid var(--bpt-border-color, #45475a);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+}
+
+.bpt_style_custom .bpt_content_box {
+    background: rgba(0, 0, 0, 0.25);
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 @media screen and (max-width: 768px) {
     .bpt_modal_content {
-        width: 95% !important;
-        max-height: 82vh !important;
-        margin: auto !important;
+        width: 95%;
+        max-height: 82vh;
+        margin: auto;
     }
 }
