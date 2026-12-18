@@ -1,45 +1,42 @@
-// Body Position Tracker v0.2.7 - SillyTavern UI Extension
+// Body Position Tracker v0.2.8 - SillyTavern UI Extension
 
 let getContext, extension_settings, saveSettingsDebounced, setExtensionPrompt;
 let eventSource, event_types, saveChatDebounced, generateQuietPrompt;
 
-try {
-    const extModule = await import('/scripts/extensions.js');
-    getContext = extModule.getContext;
-    extension_settings = extModule.extension_settings;
-    saveSettingsDebounced = extModule.saveSettingsDebounced;
-    setExtensionPrompt = extModule.setExtensionPrompt;
-} catch (e) {
-    console.warn('[BodyPositionTracker] Root import /scripts/extensions.js failed, trying relative import', e);
+async function loadSTModulesAsync() {
     try {
-        const extModuleRel = await import('../../../extensions.js');
-        getContext = extModuleRel.getContext;
-        extension_settings = extModuleRel.extension_settings;
-        saveSettingsDebounced = extModuleRel.saveSettingsDebounced;
-        setExtensionPrompt = extModuleRel.setExtensionPrompt;
-    } catch (e2) {
-        console.warn('[BodyPositionTracker] Relative import fallback failed', e2);
+        const extModule = await import('/scripts/extensions.js');
+        getContext = extModule.getContext;
+        extension_settings = extModule.extension_settings;
+        saveSettingsDebounced = extModule.saveSettingsDebounced;
+        setExtensionPrompt = extModule.setExtensionPrompt;
+    } catch (e) {
+        try {
+            const extModuleRel = await import('../../../extensions.js');
+            getContext = extModuleRel.getContext;
+            extension_settings = extModuleRel.extension_settings;
+            saveSettingsDebounced = extModuleRel.saveSettingsDebounced;
+            setExtensionPrompt = extModuleRel.setExtensionPrompt;
+        } catch (e2) {}
     }
-}
 
-try {
-    const scriptModule = await import('/script.js');
-    eventSource = scriptModule.eventSource;
-    event_types = scriptModule.event_types;
-    saveChatDebounced = scriptModule.saveChatDebounced;
-    generateQuietPrompt = scriptModule.generateQuietPrompt;
-} catch (e) {
-    console.warn('[BodyPositionTracker] Root import /script.js failed, trying relative import', e);
     try {
-        const scriptModuleRel = await import('../../../../script.js');
-        eventSource = scriptModuleRel.eventSource;
-        event_types = scriptModuleRel.event_types;
-        saveChatDebounced = scriptModuleRel.saveChatDebounced;
-        generateQuietPrompt = scriptModuleRel.generateQuietPrompt;
-    } catch (e2) {
-        console.warn('[BodyPositionTracker] Relative import script.js failed', e2);
+        const scriptModule = await import('/script.js');
+        eventSource = scriptModule.eventSource;
+        event_types = scriptModule.event_types;
+        saveChatDebounced = scriptModule.saveChatDebounced;
+        generateQuietPrompt = scriptModule.generateQuietPrompt;
+    } catch (e) {
+        try {
+            const scriptModuleRel = await import('../../../../script.js');
+            eventSource = scriptModuleRel.eventSource;
+            event_types = scriptModuleRel.event_types;
+            saveChatDebounced = scriptModuleRel.saveChatDebounced;
+            generateQuietPrompt = scriptModuleRel.generateQuietPrompt;
+        } catch (e2) {}
     }
 }
+loadSTModulesAsync();
 
 const MODULE_NAME = 'body_position_tracker';
 const PROMPT_INJECTION_KEY = 'body_position_tracker_prompt';
@@ -55,7 +52,7 @@ const DEFAULT_SETTINGS = {
 };
 
 const DEFAULT_TRACKER_TEMPLATE = `==={{char}} Body Position Tracker===
-Overall position & state of clothing: Standing in neutral posture, clothing intact and neat.
+Overall position & state of clothing: Standing in neutral posture, clothing intact && neat.
 Head: Facing towards {{user}}, neutral expression.
 Left arm/hand: Resting naturally at side.
 Right arm/hand: Resting naturally at side.
@@ -150,7 +147,7 @@ function applyPromptInjection() {
 
     const injectionString = `[Scene Tracking Context - Hidden System Injection]
 The following is the live physical position & clothing tracker for ${charName}.
-Maintain strict physical continuity with these positions, posture, and clothing status unless explicit scene events alter them.
+Maintain strict physical continuity with these positions, posture, && clothing status unless explicit scene events alter them.
 Do NOT mention, modify, or generate actions/speech/thoughts for ${userName}.
 
 ${formattedTracker}
@@ -303,7 +300,7 @@ function populateSTProfiles() {
                 let name = '';
                 if (typeof item === 'string') {
                     name = item;
-                } else if (item && typeof item === 'object' and item !== null) {
+                } else if (item && typeof item === 'object' && item !== null) {
                     name = item.name || item.title || item.id || '';
                 }
                 if (name && typeof name === 'string' && isValidProfileName(name.trim())) {
@@ -372,14 +369,14 @@ async function updateTrackerFromScene(isManualTrigger = false) {
     const systemExtractionPrompt = `You are a strict physical scene state tracker for character roleplay continuity.
 
 TASK:
-Analyze the recent roleplay interaction between ${charName} (NPC) and ${userName} (Player character).
-Update ${charName}'s body position, limb postures, head/face state, and clothing status.
+Analyze the recent roleplay interaction between ${charName} (NPC) && ${userName} (Player character).
+Update ${charName}'s body position, limb postures, head/face state, && clothing status.
 
 CRITICAL RULES:
 1. Track ONLY ${charName} (the active NPC interacting with ${userName}).
 2. Do NOT write, infer, modify, or output actions, thoughts, or speech for ${userName} (${userName} is the player character).
 3. Do NOT invent movements or body position changes that were NOT explicitly described or physically implied in the scene.
-4. Maintain physical continuity: keep existing posture, clothing state, and held items unless scene events explicitly changed them.
+4. Maintain physical continuity: keep existing posture, clothing state, && held items unless scene events explicitly changed them.
 5. Respect physical plausibility (limbs, stance, clothes condition).
 6. Output ONLY the updated tracker block using the EXACT structure below. Do NOT add conversation text, notes, or explanations.
 
@@ -391,7 +388,7 @@ ${conversationText}
 
 EXACT OUTPUT FORMAT REQUIRED:
 ===${charName} Body Position Tracker===
-Overall position & state of clothing: [Summary of body stance, sitting/standing, and clothes state]
+Overall position & state of clothing: [Summary of body stance, sitting/standing, && clothes state]
 Head: [Facing direction, expression, headwear state]
 Left arm/hand: [Position, gesture, held objects]
 Right arm/hand: [Position, gesture, held objects]
@@ -502,7 +499,7 @@ function injectChatQuickButton() {
     if ($('#bpt_chat_quick_btn').length > 0) return;
 
     const quickBtnHtml = `
-    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.2.7)" type="button">
+    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.2.8)" type="button">
         <i class="fa-solid fa-child-reaching"></i> <span>Tracker</span>
     </button>`;
 
@@ -635,12 +632,12 @@ function initExtension() {
         <div id="body_position_tracker_settings" class="bpt_settings_container">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.2.7)</b>
+                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.2.8)</b>
                     <div class="inline-drawer-icon fa-solid fa-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
                     <div class="bpt_settings_group">
-                        <label class="checkbox_label" title="Automatically analyze and update position tracker after NPC responses">
+                        <label class="checkbox_label" title="Automatically analyze && update position tracker after NPC responses">
                             <input type="checkbox" id="bpt_auto_tracking" />
                             <span>Auto Tracking (อัปเดตอัตโนมัติหลัง NPC ตอบ)</span>
                         </label>
@@ -793,7 +790,7 @@ function initExtension() {
     updateUIStatus();
     injectChatQuickButton();
     isInitialized = true;
-    console.log('[BodyPositionTracker] Initialized successfully (v0.2.7).');
+    console.log('[BodyPositionTracker] Initialized successfully (v0.2.8).');
 }
 
 function tryInit() {
