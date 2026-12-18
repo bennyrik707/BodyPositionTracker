@@ -1,10 +1,13 @@
-# Body Position Tracker Extension for SillyTavern (v0.4.1)
+# Body Position Tracker (v0.4.2)
 
-A SillyTavern extension that automatically tracks character body positions, gestures, clothing states, and limbs.
+User Interface Extension for SillyTavern. Automatically tracks character body posture, clothing condition, and physical state during roleplay scenes.
 
-## Features
-- Auto tracking & quiet prompt background evaluation
-- Custom extraction prompt & prompt injection templates
-- Custom themes, backdrop blur, background opacity, colors, and font styling
-- Test API Connection button
-- Mobile responsive centered modal popup
+## Features (v0.4.2)
+- Auto Tracking after NPC responses
+- Hidden Prompt Injection into context
+- Custom Extract Prompt & Injection Templates
+- Standalone Connection Profile / Active Profile / External API support with Connection Test button
+- Customizable Window Styling: Theme Native + Wallpaper Blending, Chat Bubble, Glassmorphism, Dark High Contrast, or Custom Colors
+- Blur & Opacity Sliders (Backdrop Blur: 0-30px, Background Opacity: 10-100%)
+- Font Selector (Theme Font, Monospace, Sans-Serif, Serif, Custom Font Name)
+- Fully centered and responsive on iPhone / Mobile screens

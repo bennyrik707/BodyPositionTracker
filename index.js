@@ -1,4 +1,4 @@
-// Body Position Tracker v0.4.1 - SillyTavern UI Extension
+// Body Position Tracker v0.4.2 - SillyTavern UI Extension
 
 let getContext, extension_settings, saveSettingsDebounced, setExtensionPrompt;
 let eventSource, event_types, saveChatDebounced, generateQuietPrompt;
@@ -49,13 +49,13 @@ const DEFAULT_SETTINGS = {
     hiddenInjection: true,
     promptTemplate: DEFAULT_PROMPT_TEMPLATE,
     extractionPrompt: DEFAULT_EXTRACTION_PROMPT,
-    apiMode: 'preset',
+    apiMode: 'preset', // 'preset' (Active Profile) | 'select_profile' (Connection Profile) | 'external'
     selectedProfile: '',
     externalEndpoint: '',
     externalApiKey: '',
     externalModel: 'gpt-3.5-turbo',
-    modalThemeStyle: 'theme',
-    fontStyle: 'theme',
+    modalThemeStyle: 'theme', // 'theme', 'chat_bubble', 'glass', 'dark', 'custom'
+    fontStyle: 'theme',       // 'theme', 'monospace', 'sans-serif', 'serif', 'custom'
     customFont: '',
     customBgColor: '',
     customTextColor: '',
@@ -63,6 +63,36 @@ const DEFAULT_SETTINGS = {
     backdropBlur: 10,
     bgOpacity: 85
 };
+
+function hexToRgba(hex, alpha = 1) {
+    if (!hex) return `rgba(30, 30, 46, ${alpha})`;
+    let c = String(hex).replace('#', '').trim();
+    if (c.length === 3) {
+        c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+    }
+    if (c.length !== 6) return `rgba(30, 30, 46, ${alpha})`;
+    const num = parseInt(c, 16);
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function getFontFamilyCSS(fontStyle, customFont) {
+    if (fontStyle === 'custom' && customFont && customFont.trim()) {
+        return `font-family: ${customFont.trim()}, sans-serif !important;`;
+    }
+    if (fontStyle === 'monospace') {
+        return 'font-family: "Fira Code", "Courier New", Courier, monospace !important;';
+    }
+    if (fontStyle === 'sans-serif') {
+        return 'font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;';
+    }
+    if (fontStyle === 'serif') {
+        return 'font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;';
+    }
+    return 'font-family: var(--SmartThemeFontFamily, inherit);';
+}
 
 function getSTContext() {
     if (typeof getContext === 'function') {
@@ -91,80 +121,82 @@ function updateSettings(newSettings) {
     applyLiveModalStyles();
 }
 
-function getFontFamilyCSS(fontStyle, customFont) {
-    if (fontStyle === 'monospace') return 'font-family: monospace !important;';
-    if (fontStyle === 'sans-serif') return 'font-family: sans-serif !important;';
-    if (fontStyle === 'serif') return 'font-family: serif !important;';
-    if (fontStyle === 'custom' && customFont && customFont.trim()) {
-        const cleanFont = customFont.trim().replace(/['"]/g, '');
-        return `font-family: '${cleanFont}', sans-serif !important;`;
-    }
-    return 'font-family: inherit !important;';
-}
-
-function hexToRgba(hex, alpha) {
-    if (!hex || typeof hex !== 'string') return `rgba(30, 30, 46, ${alpha})`;
-    let cleanHex = hex.trim().replace('#', '');
-    if (cleanHex.length === 3) {
-        cleanHex = cleanHex.split('').map(c => c + c).join('');
-    }
-    if (cleanHex.length !== 6) return `rgba(30, 30, 46, ${alpha})`;
-    const r = parseInt(cleanHex.substring(0, 2), 16);
-    const g = parseInt(cleanHex.substring(2, 4), 16);
-    const b = parseInt(cleanHex.substring(4, 6), 16);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
 function applyLiveModalStyles() {
     const modalContent = $('#bpt_modal .bpt_modal_content');
     if (!modalContent.length) return;
 
     const settings = getSettings();
-    const bgOpacityVal = (settings.bgOpacity !== undefined ? settings.bgOpacity : 85) / 100;
-    const blurVal = settings.backdropBlur !== undefined ? settings.backdropBlur : 10;
+    const bgOpacityVal = (settings.bgOpacity !== undefined ? Number(settings.bgOpacity) : 85) / 100;
+    const blurVal = settings.backdropBlur !== undefined ? Number(settings.backdropBlur) : 10;
+    const styleMode = settings.modalThemeStyle || 'theme';
 
-    modalContent.removeClass('bpt_style_theme bpt_style_chat_bubble bpt_style_glass bpt_style_dark bpt_style_custom');
-    let modalStyleClass = 'bpt_style_theme';
-    if (settings.modalThemeStyle === 'chat_bubble') modalStyleClass = 'bpt_style_chat_bubble';
-    else if (settings.modalThemeStyle === 'glass') modalStyleClass = 'bpt_style_glass';
-    else if (settings.modalThemeStyle === 'dark') modalStyleClass = 'bpt_style_dark';
-    else if (settings.modalThemeStyle === 'custom') modalStyleClass = 'bpt_style_custom';
-    modalContent.addClass(modalStyleClass);
-
-    let bgColor = settings.customBgColor || '';
+    let bgRgba = '';
     let textColor = settings.customTextColor || '';
     let borderColor = settings.customBorderColor || '';
+    let boxBgRgba = '';
 
-    if (bgColor) {
-        modalContent.css('--bpt-bg-color', hexToRgba(bgColor, bgOpacityVal));
-        modalContent.css('background', hexToRgba(bgColor, bgOpacityVal));
+    if (styleMode === 'custom' && settings.customBgColor) {
+        bgRgba = hexToRgba(settings.customBgColor, bgOpacityVal);
+        boxBgRgba = 'rgba(0, 0, 0, 0.25)';
+    } else if (styleMode === 'glass') {
+        bgRgba = `rgba(30, 30, 46, ${bgOpacityVal})`;
+        if (!textColor) textColor = '#cdd6f4';
+        if (!borderColor) borderColor = 'rgba(255, 255, 255, 0.25)';
+        boxBgRgba = 'rgba(0, 0, 0, 0.35)';
+    } else if (styleMode === 'chat_bubble') {
+        bgRgba = `rgba(42, 42, 60, ${bgOpacityVal})`;
+        if (!textColor) textColor = '#cdd6f4';
+        if (!borderColor) borderColor = '#585b70';
+        boxBgRgba = 'rgba(0, 0, 0, 0.3)';
+    } else if (styleMode === 'dark') {
+        bgRgba = `rgba(17, 17, 27, ${bgOpacityVal})`;
+        if (!textColor) textColor = '#cdd6f4';
+        if (!borderColor) borderColor = '#313244';
+        boxBgRgba = '#181825';
     } else {
-        modalContent.css('--bpt-bg-color', '');
-        modalContent.css('background', '');
+        // 'theme' mode (default)
+        let themeHex = settings.customBgColor || '#1e1e2e';
+        try {
+            const bodyBg = $('body').css('background-color');
+            if (bodyBg && bodyBg.startsWith('rgb')) {
+                const match = bodyBg.match(/\d+/g);
+                if (match && match.length >= 3) {
+                    themeHex = `#${((1 << 24) + (parseInt(match[0]) << 16) + (parseInt(match[1]) << 8) + parseInt(match[2])).toString(16).slice(1)}`;
+                }
+            }
+        } catch(e) {}
+        bgRgba = hexToRgba(themeHex, bgOpacityVal);
+        boxBgRgba = 'rgba(0, 0, 0, 0.25)';
+    }
+
+    modalContent.css('background-color', bgRgba);
+    modalContent.css('backdrop-filter', `blur(${blurVal}px)`);
+    modalContent.css('-webkit-backdrop-filter', `blur(${blurVal}px)`);
+
+    if (borderColor) {
+        modalContent.css('border', `1px solid ${borderColor}`);
+        $('#bpt_modal_header, #bpt_modal_footer').css('border-color', borderColor);
+    } else {
+        modalContent.css('border', '1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2))');
+        $('#bpt_modal_header, #bpt_modal_footer').css('border-color', 'var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.15))');
     }
 
     if (textColor) {
-        modalContent.css('--bpt-text-color', textColor);
         modalContent.css('color', textColor);
+        $('#bpt_modal h3, #bpt_modal pre, #bpt_modal p, #bpt_modal button').css('color', textColor);
     } else {
-        modalContent.css('--bpt-text-color', '');
-        modalContent.css('color', '');
+        modalContent.css('color', 'var(--SmartThemeFontColor, var(--SmartThemeBodyTextColor, #cdd6f4))');
+        $('#bpt_modal h3, #bpt_modal pre, #bpt_modal p').css('color', '');
     }
 
-    if (borderColor) {
-        modalContent.css('--bpt-border-color', borderColor);
-        modalContent.css('border-color', borderColor);
-    } else {
-        modalContent.css('--bpt-border-color', '');
-        modalContent.css('border-color', '');
+    if (boxBgRgba) {
+        $('#bpt_modal .bpt_content_box').css('background', boxBgRgba);
     }
-
-    modalContent.css('backdrop-filter', `blur(${blurVal}px)`);
-    modalContent.css('-webkit-backdrop-filter', `blur(${blurVal}px)`);
 
     const fontStyleStr = getFontFamilyCSS(settings.fontStyle, settings.customFont);
     const fontFamilyVal = fontStyleStr.replace('font-family: ', '').replace(' !important;', '');
     modalContent.css('font-family', fontFamilyVal);
+    $('#bpt_modal .bpt_content_box, #bpt_modal h3, #bpt_modal button').css('font-family', fontFamilyVal);
 }
 
 function getTrackerData() {
@@ -331,7 +363,7 @@ async function testAPIConnection() {
 
         if (response && response.trim()) {
             updateUIStatus('API Test OK ✅');
-            showNotification(`เชื่อมต่อ API สำเร็จ! ตอบกลับ: "${response.trim().slice(0, 40)}"`, 'success');
+            showNotification(`เชื่อมต่อ APIสำเร็จ! ตอบกลับ: "${response.trim().slice(0, 40)}"`, 'success');
         } else {
             updateUIStatus('API Response Empty');
             showNotification('เชื่อมต่อสำเร็จ แต่ได้รับข้อความว่าง', 'warning');
@@ -458,7 +490,24 @@ async function updateTrackerFromScene(isManualTrigger = false) {
         .replace(/\{\{char\}\}/g, charName)
         .replace(/\{char\}/g, charName);
 
-    const systemExtractionPrompt = `${promptInstruction}\n\nPREVIOUS TRACKER STATE:\n${previousState}\n\nRECENT CONVERSATION:\n${conversationText}\n\nEXACT OUTPUT FORMAT REQUIRED:\n===${charName} Body Position Tracker===\nOverall position & state of clothing: [Summary of body stance, sitting/standing, and clothes state]\nHead: [Facing direction, expression, headwear state]\nLeft arm/hand: [Position, gesture, held objects]\nRight arm/hand: [Position, gesture, held objects]\nTorso/chest/back: [Orientation, posture, upper clothing condition]\nLeft leg/foot: [Stance, leg position, footwear]\nRight leg/foot: [Stance, leg position, footwear]\n===END ${charName} Body Position Tracker===`;
+    const systemExtractionPrompt = `${promptInstruction}
+
+PREVIOUS TRACKER STATE:
+${previousState}
+
+RECENT CONVERSATION:
+${conversationText}
+
+EXACT OUTPUT FORMAT REQUIRED:
+===${charName} Body Position Tracker===
+Overall position & state of clothing: 
+Head: 
+Left arm/hand: 
+Right arm/hand: 
+Torso/chest/back: 
+Left leg/foot: 
+Right leg/foot: 
+===END ${charName} Body Position Tracker===`;
 
     isUpdating = true;
     let apiLabel = 'ST Active Profile';
@@ -562,15 +611,20 @@ function injectChatQuickButton() {
     }
     if ($('#bpt_chat_quick_btn').length > 0) return;
 
-    const sendForm = $('#send_form, #chat_form, .chat_form, #form_sheath').first();
+    const sendForm = $('#send_form, #chat_form, .chat_form').first();
     if (!sendForm.length) return;
 
     const quickBtnHtml = `
-    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.4.1)" type="button">
+    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.4.2)" type="button">
         <i class="fa-solid fa-child-reaching"></i> <span>Tracker</span>
     </button>`;
 
-    sendForm.append(quickBtnHtml);
+    const sendBtn = sendForm.find('#send_textarea, #send_btn, .send_button, textarea').last();
+    if (sendBtn.length) {
+        sendBtn.before(quickBtnHtml);
+    } else {
+        sendForm.append(quickBtnHtml);
+    }
 
     $('#bpt_chat_quick_btn').on('click', function(e) {
         e.preventDefault();
@@ -582,26 +636,25 @@ function showTrackerModal() {
     const context = getSTContext();
     const charName = context.name2 || 'NPC';
     const tracker = getTrackerData();
-    const settings = getSettings();
 
     let contentHtml = '';
     if (tracker && tracker.trackerText) {
-        contentHtml = `<pre class="bpt_content_box" style="white-space: pre-wrap; word-break: break-word; padding: 14px; border-radius: 8px; font-size: 0.9em; margin: 0;">${escapeHtml(tracker.trackerText)}</pre>`;
+        contentHtml = `<pre class="bpt_content_box">${escapeHtml(tracker.trackerText)}</pre>`;
     } else {
         contentHtml = `<p><i>ไม่พบข้อมูล Body Position Tracker ในแชทนี้ (จะอัปเดตให้อัตโนมัติเมื่อ NPC ตอบ หรือกด Refresh Scene)</i></p>`;
     }
 
     const modalHtml = `
     <div id="bpt_modal" class="bpt_modal_overlay">
-        <div class="bpt_modal_content bpt_style_theme">
-            <div style="padding: 14px 18px; border-bottom: 1px solid var(--SmartThemeBorderColor, rgba(255,255,255,0.15)); display: flex; justify-content: space-between; align-items: center;">
+        <div class="bpt_modal_content">
+            <div id="bpt_modal_header" class="bpt_modal_header" style="border-bottom: 1px solid rgba(255,255,255,0.15);">
                 <h3 style="margin: 0; font-size: 1.1em;"><i class="fa-solid fa-child-reaching"></i> ${escapeHtml(charName)} - Body Position Tracker</h3>
                 <button id="bpt_modal_close" class="menu_button" style="padding: 4px 10px;">✕</button>
             </div>
-            <div style="padding: 18px; overflow-y: auto; flex: 1;">
+            <div class="bpt_modal_body">
                 ${contentHtml}
             </div>
-            <div style="padding: 12px 18px; border-top: 1px solid var(--SmartThemeBorderColor, rgba(255,255,255,0.15)); display: flex; gap: 10px; justify-content: flex-end;">
+            <div id="bpt_modal_footer" class="bpt_modal_footer" style="border-top: 1px solid rgba(255,255,255,0.15); display: flex; gap: 10px; justify-content: flex-end;">
                 <button id="bpt_modal_refresh" class="menu_button"><i class="fa-solid fa-arrows-rotate"></i> Refresh Scene</button>
                 <button id="bpt_modal_close_btn" class="menu_button">ปิด</button>
             </div>
@@ -668,7 +721,7 @@ function initExtension() {
         <div id="body_position_tracker_settings" class="bpt_settings_container">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.4.1)</b>
+                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.4.2)</b>
                     <div class="inline-drawer-icon fa-solid fa-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
@@ -704,27 +757,45 @@ function initExtension() {
                     </div>
 
                     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 10px 0;" />
-                    <b style="color: #74c7ec;"><i class="fa-solid fa-palette"></i> ปรับแต่งสไตล์และธีมแสดงผล (Tracker Style & Colors)</b>
 
-                    <div class="bpt_settings_group" style="margin-top: 8px;">
-                        <label for="bpt_modal_style"><b>สไตล์กรอบแสดงผล (Tracker Window Style):</b></label>
+                    <div class="bpt_settings_group">
+                        <label for="bpt_modal_style"><b>🎨 สไตล์กรอบแสดงผล (Tracker Window Style):</b></label>
                         <select id="bpt_modal_style" class="text_pole" style="width: 100%; margin-top: 4px;">
                             <option value="theme">ยึดตามธีมหลัก SillyTavern + วอลเปเปอร์ (Theme Native)</option>
                             <option value="chat_bubble">สไตล์กล่องแชท (Chat Bubble Style)</option>
                             <option value="glass">สไตล์กระจกใส (Glassmorphism)</option>
                             <option value="dark">สไตล์มืด คอนทราสต์สูง (Dark High Contrast)</option>
-                            <option value="custom">กำหนดสีและเอฟเฟกต์เอง (Custom Colors & Effects)</option>
+                            <option value="custom">กำหนดสีเองทั้งหมด (Custom Colors)</option>
                         </select>
                     </div>
 
                     <div class="bpt_settings_group" style="margin-top: 8px;">
                         <label for="bpt_backdrop_blur"><small><b>ระดับความเบลอพื้นหลัง (Backdrop Blur: <span id="bpt_blur_val">10</span>px):</b></small></label>
-                        <input type="range" id="bpt_backdrop_blur" min="0" max="30" step="1" value="10" style="width: 100%; margin-top: 2px;" />
+                        <input type="range" id="bpt_backdrop_blur" min="0" max="30" step="1" value="10" style="width: 100%; margin-top: 4px;" />
                     </div>
 
                     <div class="bpt_settings_group" style="margin-top: 8px;">
                         <label for="bpt_bg_opacity"><small><b>ความทึบแสงพื้นหลัง (Background Opacity: <span id="bpt_opacity_val">85</span>%):</b></small></label>
-                        <input type="range" id="bpt_bg_opacity" min="10" max="100" step="5" value="85" style="width: 100%; margin-top: 2px;" />
+                        <input type="range" id="bpt_bg_opacity" min="10" max="100" step="5" value="85" style="width: 100%; margin-top: 4px;" />
+                    </div>
+
+                    <div id="bpt_custom_colors_container" class="bpt_settings_group" style="margin-top: 10px; padding: 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
+                        <div style="font-weight: bold; margin-bottom: 8px; font-size: 0.9em;"><i class="fa-solid fa-palette"></i> ปรับสีแบบกำหนดเอง (Custom Color Pickers)</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <div>
+                                <label for="bpt_bg_color"><small>สีพื้นหลัง:</small></label><br/>
+                                <input type="color" id="bpt_bg_color" style="width: 100%; height: 32px; cursor: pointer; border: 0; border-radius: 4px; background: transparent;" />
+                            </div>
+                            <div>
+                                <label for="bpt_border_color"><small>สีกรอบ:</small></label><br/>
+                                <input type="color" id="bpt_border_color" style="width: 100%; height: 32px; cursor: pointer; border: 0; border-radius: 4px; background: transparent;" />
+                            </div>
+                            <div>
+                                <label for="bpt_text_color"><small>สีข้อความ:</small></label><br/>
+                                <input type="color" id="bpt_text_color" style="width: 100%; height: 32px; cursor: pointer; border: 0; border-radius: 4px; background: transparent;" />
+                            </div>
+                        </div>
+                        <button id="bpt_btn_reset_style" class="menu_button" style="width: 100%; margin-top: 8px; font-size: 0.85em;"><i class="fa-solid fa-rotate-left"></i> 🎨 รีเซ็ตเป็นสีตามธีมหลัก + ภาพพื้นหลัง</button>
                     </div>
 
                     <div class="bpt_settings_group" style="margin-top: 8px;">
@@ -741,25 +812,6 @@ function initExtension() {
                     <div id="bpt_custom_font_container" class="bpt_settings_group" style="display: none; margin-top: 6px; padding-left: 10px; border-left: 3px solid #f9e2af;">
                         <label for="bpt_custom_font"><small><b>ชื่อฟอนต์ที่ต้องการใช้งาน (Custom Font Family):</b></small></label>
                         <input type="text" id="bpt_custom_font" class="text_pole" placeholder="เช่น Sarabun, Kanit, Fira Code, Courier New" style="width: 100%; margin-top: 2px;" />
-                    </div>
-
-                    <div style="margin-top: 10px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);">
-                        <small><b>🎨 เลือกปรับแต่งโทนสีเอง (Custom Color Pickers):</b></small>
-                        <div style="display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap;">
-                            <div style="flex: 1; min-width: 120px;">
-                                <label for="bpt_bg_color"><small>สีพื้นหลัง:</small></label><br/>
-                                <input type="color" id="bpt_bg_color" style="width: 100%; height: 32px; cursor: pointer; border: 0; border-radius: 4px;" />
-                            </div>
-                            <div style="flex: 1; min-width: 120px;">
-                                <label for="bpt_border_color"><small>สีกรอบ:</small></label><br/>
-                                <input type="color" id="bpt_border_color" style="width: 100%; height: 32px; cursor: pointer; border: 0; border-radius: 4px;" />
-                            </div>
-                            <div style="flex: 1; min-width: 120px;">
-                                <label for="bpt_text_color"><small>สีข้อความ:</small></label><br/>
-                                <input type="color" id="bpt_text_color" style="width: 100%; height: 32px; cursor: pointer; border: 0; border-radius: 4px;" />
-                            </div>
-                        </div>
-                        <button id="bpt_btn_reset_colors" class="menu_button" style="width: 100%; margin-top: 8px; font-size: 0.85em;"><i class="fa-solid fa-rotate-left"></i> รีเซ็ตเป็นสีตามธีมหลัก + ภาพพื้นหลัง</button>
                     </div>
 
                     <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 10px 0;" />
@@ -814,6 +866,7 @@ function initExtension() {
     }
 
     const settings = getSettings();
+
     $('#bpt_enabled').prop('checked', settings.enabled !== false).on('change', function() {
         const isEnabled = $(this).prop('checked');
         updateSettings({ enabled: isEnabled });
@@ -840,57 +893,61 @@ function initExtension() {
         updateSettings({ extractionPrompt: $(this).val() });
     });
 
+    // Window Style Dropdown
     $('#bpt_modal_style').val(settings.modalThemeStyle || 'theme').on('change', function() {
-        updateSettings({ modalThemeStyle: $(this).val() });
+        const val = $(this).val();
+        updateSettings({ modalThemeStyle: val });
     });
 
-    $('#bpt_backdrop_blur').val(settings.backdropBlur !== undefined ? settings.backdropBlur : 10).on('input change', function() {
-        const val = parseInt($(this).val());
+    // Blur Slider
+    const initialBlur = settings.backdropBlur !== undefined ? settings.backdropBlur : 10;
+    $('#bpt_backdrop_blur').val(initialBlur);
+    $('#bpt_blur_val').text(initialBlur);
+    $('#bpt_backdrop_blur').on('input change', function() {
+        const val = Number($(this).val());
         $('#bpt_blur_val').text(val);
         updateSettings({ backdropBlur: val });
     });
 
-    $('#bpt_bg_opacity').val(settings.bgOpacity !== undefined ? settings.bgOpacity : 85).on('input change', function() {
-        const val = parseInt($(this).val());
+    // Opacity Slider
+    const initialOpacity = settings.bgOpacity !== undefined ? settings.bgOpacity : 85;
+    $('#bpt_bg_opacity').val(initialOpacity);
+    $('#bpt_opacity_val').text(initialOpacity);
+    $('#bpt_bg_opacity').on('input change', function() {
+        const val = Number($(this).val());
         $('#bpt_opacity_val').text(val);
         updateSettings({ bgOpacity: val });
     });
 
-    $('#bpt_font_style').val(settings.fontStyle || 'theme').on('change', function() {
-        const val = $(this).val();
-        updateSettings({ fontStyle: val });
-        if (val === 'custom') $('#bpt_custom_font_container').slideDown(200);
-        else $('#bpt_custom_font_container').slideUp(200);
-    });
-
-    if (settings.fontStyle === 'custom') $('#bpt_custom_font_container').show();
-
-    $('#bpt_custom_font').val(settings.customFont || '').on('input change', function() {
-        updateSettings({ customFont: $(this).val() });
-    });
-
+    // Custom Color Pickers
     if (settings.customBgColor) $('#bpt_bg_color').val(settings.customBgColor);
-
-    $('#bpt_bg_color').on('input change', function() {
-        updateSettings({ customBgColor: $(this).val(), modalThemeStyle: 'custom' });
-        $('#bpt_modal_style').val('custom');
-    });
+    else $('#bpt_bg_color').val('#1e1e2e');
 
     if (settings.customBorderColor) $('#bpt_border_color').val(settings.customBorderColor);
-
-    $('#bpt_border_color').on('input change', function() {
-        updateSettings({ customBorderColor: $(this).val(), modalThemeStyle: 'custom' });
-        $('#bpt_modal_style').val('custom');
-    });
+    else $('#bpt_border_color').val('#45475a');
 
     if (settings.customTextColor) $('#bpt_text_color').val(settings.customTextColor);
+    else $('#bpt_text_color').val('#cdd6f4');
 
-    $('#bpt_text_color').on('input change', function() {
-        updateSettings({ customTextColor: $(this).val(), modalThemeStyle: 'custom' });
+    $('#bpt_bg_color').on('input change', function() {
+        const val = $(this).val();
+        updateSettings({ customBgColor: val, modalThemeStyle: 'custom' });
         $('#bpt_modal_style').val('custom');
     });
 
-    $('#bpt_btn_reset_colors').on('click', function(e) {
+    $('#bpt_border_color').on('input change', function() {
+        const val = $(this).val();
+        updateSettings({ customBorderColor: val, modalThemeStyle: 'custom' });
+        $('#bpt_modal_style').val('custom');
+    });
+
+    $('#bpt_text_color').on('input change', function() {
+        const val = $(this).val();
+        updateSettings({ customTextColor: val, modalThemeStyle: 'custom' });
+        $('#bpt_modal_style').val('custom');
+    });
+
+    $('#bpt_btn_reset_style').on('click', function(e) {
         e.preventDefault();
         updateSettings({
             modalThemeStyle: 'theme',
@@ -905,9 +962,27 @@ function initExtension() {
         $('#bpt_blur_val').text(10);
         $('#bpt_bg_opacity').val(85);
         $('#bpt_opacity_val').text(85);
+        $('#bpt_bg_color').val('#1e1e2e');
+        $('#bpt_border_color').val('#45475a');
+        $('#bpt_text_color').val('#cdd6f4');
         showNotification('รีเซ็ตสไตล์เป็นสีตามธีมหลักเรียบร้อยแล้ว', 'info');
     });
 
+    // Font Style Dropdown
+    $('#bpt_font_style').val(settings.fontStyle || 'theme').on('change', function() {
+        const val = $(this).val();
+        updateSettings({ fontStyle: val });
+        if (val === 'custom') $('#bpt_custom_font_container').slideDown(150);
+        else $('#bpt_custom_font_container').slideUp(150);
+    });
+
+    if (settings.fontStyle === 'custom') $('#bpt_custom_font_container').show();
+
+    $('#bpt_custom_font').val(settings.customFont || '').on('input change', function() {
+        updateSettings({ customFont: $(this).val() });
+    });
+
+    // API Settings Handlers
     $('#bpt_api_mode').val(settings.apiMode || 'preset').on('change', function() {
         const val = $(this).val();
         updateSettings({ apiMode: val });
@@ -983,7 +1058,7 @@ function initExtension() {
     applyPromptInjection();
     updateUIStatus();
     isInitialized = true;
-    console.log('[BodyPositionTracker] Initialized successfully (v0.4.1).');
+    console.log('[BodyPositionTracker] Initialized successfully (v0.4.2).');
 }
 
 function tryInit() {
