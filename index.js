@@ -1,4 +1,4 @@
-// Body Position Tracker v0.4.5 - SillyTavern UI Extension
+// Body Position Tracker v0.4.6 - SillyTavern UI Extension
 
 let getContext, extension_settings, saveSettingsDebounced, setExtensionPrompt;
 let eventSource, event_types, saveChatDebounced, generateQuietPrompt;
@@ -611,25 +611,15 @@ function injectChatQuickButton() {
     }
     if ($('#bpt_chat_quick_btn').length > 0) return;
 
-    const textarea = $('#send_textarea').first();
-    const quickBtnHtml = `
-    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.4.5)" type="button">
-        <i class="fa-solid fa-child-reaching"></i> <span>Tracker</span>
-    </button>`;
-
-    if (textarea.length) {
-        textarea.before(quickBtnHtml);
-    } else {
-        const sendForm = $('#send_form, #chat_form, .chat_form, #form_sheath').first();
-        if (sendForm.length) {
-            sendForm.prepend(quickBtnHtml);
-        }
+    const sendForm = $('#send_form, #chat_form, .chat_form, #form_sheath').first();
+    if (sendForm.length) {
+        const btnHtml = `<button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.4.6)" type="button"><i class="fa-solid fa-child-reaching"></i> <span>Tracker</span></button>`;
+        sendForm.append(btnHtml);
+        $('#bpt_chat_quick_btn').on('click', function(e) {
+            e.preventDefault();
+            showTrackerModal();
+        });
     }
-
-    $('#bpt_chat_quick_btn').on('click', function(e) {
-        e.preventDefault();
-        showTrackerModal();
-    });
 }
 
 function showTrackerModal() {
@@ -721,7 +711,7 @@ function initExtension() {
         <div id="body_position_tracker_settings" class="bpt_settings_container">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.4.5)</b>
+                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.4.6)</b>
                     <div class="inline-drawer-icon fa-solid fa-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
@@ -1058,7 +1048,7 @@ function initExtension() {
     applyPromptInjection();
     updateUIStatus();
     isInitialized = true;
-    console.log('[BodyPositionTracker] Initialized successfully (v0.4.5).');
+    console.log('[BodyPositionTracker] Initialized successfully (v0.4.6).');
 }
 
 function tryInit() {
