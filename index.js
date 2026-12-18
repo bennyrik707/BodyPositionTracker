@@ -1,4 +1,4 @@
-// Body Position Tracker v0.3.7 - SillyTavern UI Extension
+// Body Position Tracker v0.3.8 - SillyTavern UI Extension
 
 let getContext, extension_settings, saveSettingsDebounced, setExtensionPrompt;
 let eventSource, event_types, saveChatDebounced, generateQuietPrompt;
@@ -54,10 +54,30 @@ const DEFAULT_SETTINGS = {
     externalEndpoint: '',
     externalApiKey: '',
     externalModel: 'gpt-3.5-turbo',
-    modalThemeStyle: 'theme', // 'theme', 'chat_bubble', 'glass', 'dark'
+    modalThemeStyle: 'theme', // 'theme', 'chat_bubble', 'glass', 'dark', 'custom'
     fontStyle: 'theme',       // 'theme', 'monospace', 'sans-serif', 'serif', 'custom'
-    customFont: ''
+    customFont: '',
+    customBgColor: '',        // Hex or empty for auto theme
+    customTextColor: '',      // Hex or empty for auto theme
+    customBorderColor: '',    // Hex or empty for auto theme
+    backdropBlur: 10,         // Backdrop blur in px (0-30)
+    bgOpacity: 85             // Background opacity in % (10-100)
 };
+
+
+function hexToRgba(hex, alpha = 0.85) {
+    if (!hex) return '';
+    if (hex.startsWith('rgba') || hex.startsWith('rgb')) return hex;
+    let c = hex.replace('#', '').trim();
+    if (c.length === 3) c = c.split('').map(x => x + x).join('');
+    if (c.length === 6) {
+        const r = parseInt(c.substring(0, 2), 16);
+        const g = parseInt(c.substring(2, 4), 16);
+        const b = parseInt(c.substring(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    return hex;
+}
 
 function getFontFamilyCSS(fontStyle, customFont) {
     if (fontStyle === 'monospace') return "font-family: monospace, SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;";
@@ -511,7 +531,7 @@ function injectChatQuickButton() {
 
     const sendForm = $('#send_form, #chat_form, .chat_form, #form_sheath').first();
     if (sendForm.length) {
-        const btnHtml = `<button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.3.7)" type="button"><i class="fa-solid fa-child-reaching"></i> <span>Tracker</span></button>`;
+        const btnHtml = `<button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.3.8)" type="button"><i class="fa-solid fa-child-reaching"></i> <span>Tracker</span></button>`;
         sendForm.append(btnHtml);
         $('#bpt_chat_quick_btn').on('click', function(e) {
             e.preventDefault();
@@ -615,7 +635,7 @@ function initExtension() {
         <div id="body_position_tracker_settings" class="bpt_settings_container">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.3.7)</b>
+                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.3.8)</b>
                     <div class="inline-drawer-icon fa-solid fa-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
@@ -853,7 +873,7 @@ function initExtension() {
     applyPromptInjection();
     updateUIStatus();
     isInitialized = true;
-    console.log('[BodyPositionTracker] Initialized successfully (v0.3.7).');
+    console.log('[BodyPositionTracker] Initialized successfully (v0.3.8).');
 }
 
 function tryInit() {
