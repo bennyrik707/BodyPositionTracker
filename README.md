@@ -1,9 +1,9 @@
-# Body Position Tracker (v0.3.0) - SillyTavern Extension
+# Body Position Tracker (v0.3.1) - SillyTavern Extension
 
-ส่วนขยาย SillyTavern สำหรับติดตามตำแหน่งร่างกายและสถานะเสื้อผ้าของตัวละคร (NPC Body & Clothing Tracker) แบบเรียลไทม์
+An automated physical body position and clothing state tracking extension for SillyTavern.
 
-## คุณสมบัติ (Features)
-- 🤖 **Auto Tracking:** ติดตามและอัปเดตตำแหน่งร่างกายของตัวละครเบื้องหลังโดยอัตโนมัติหลังจาก NPC ตอบ
-- 🔌 **Connection Profiles:** รองรับการเลือก Connection Profile จาก SillyTavern สำหรับประมวลผลฉาก
-- 💬 **Quick Tracker Button:** ปุ่มกดดู Tracker หน้าช่องแชทแบบสะดวก รวดเร็ว
-- 🔒 **Hidden Injection:** แทรก Context ตำแหน่งร่างกายเข้าสู่โมเดลแบบซ่อน
+## Features in v0.3.1
+- **API Connection Test Button**: Added `[⚡ Test API Connection]` button in extension settings to quickly test API connectivity.
+- **Connection Profile Support**: Exclusively targets and switches SillyTavern Connection Profiles.
+- **Chat Bar Quick Button**: Quick `[ 👶 Tracker ]` toggle directly next to chat input bar.
+- **Hidden Prompt Injection**: Inject tracker state into LLM context silently.
