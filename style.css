@@ -1,4 +1,4 @@
-/* Body Position Tracker v0.4.2 - Extension Styles */
+/* Body Position Tracker v0.4.5 - Extension Styles */
 
 .bpt_settings_container {
     margin: 8px 0;
@@ -15,18 +15,21 @@
 }
 
 .bpt_chat_quick_btn {
-    background: var(--SmartThemeButtonBgColor, rgba(255, 255, 255, 0.1));
+    background: var(--SmartThemeButtonBgColor, rgba(255, 255, 255, 0.15));
     color: var(--SmartThemeBodyTextColor, #cdd6f4);
     border: 1px solid var(--SmartThemeBorderColor, rgba(255, 255, 255, 0.2));
     border-radius: 6px;
-    padding: 6px 10px;
-    margin: 0 4px;
+    padding: 4px 8px;
+    margin: 4px;
     cursor: pointer;
-    font-size: 0.85em;
+    font-size: 0.8em;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    align-self: center;
+    flex-shrink: 0;
     transition: all 0.2s ease;
+    z-index: 10;
 }
 
 .bpt_chat_quick_btn:hover {
