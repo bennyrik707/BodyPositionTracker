@@ -1,4 +1,4 @@
-// Body Position Tracker v0.2.6 - SillyTavern UI Extension
+// Body Position Tracker v0.2.7 - SillyTavern UI Extension
 
 let getContext, extension_settings, saveSettingsDebounced, setExtensionPrompt;
 let eventSource, event_types, saveChatDebounced, generateQuietPrompt;
@@ -210,7 +210,37 @@ async function callExternalAPI(promptText, settings) {
     }
 }
 
-// Populate ST Connection Profiles
+// Validator to filter out garbage keys, numbers, code strings, sampler parameters
+function isValidProfileName(name) {
+    if (!name || typeof name !== 'string') return false;
+    name = name.trim();
+    if (!name || name.length > 80) return false;
+
+    const lower = name.toLowerCase();
+
+    // Filter out placeholders
+    if (lower.startsWith('--') || lower.includes('select profile') || lower.includes('select preset') || lower.includes('choose a') || lower === 'none' || lower === 'default (internal)') return false;
+
+    // Filter out JSON, brackets, code symbols
+    if (name.includes('{') || name.includes('}') || name.includes('[') || name.includes(']') || name.includes('<') || name.includes('>')) return false;
+
+    // Filter out pure numbers or array indices (e.g. "0", "1", "123")
+    if (/^\d+$/.test(name)) return false;
+
+    // Filter out known internal parameter/sampler names
+    const garbageKeys = [
+        'temperature', 'top_p', 'top_k', 'min_p', 'rep_pen', 'presence_penalty',
+        'frequency_penalty', 'max_tokens', 'context_length', 'token_budget',
+        'guidance_scale', 'gui_scale', 'classic', 'type', 'model', 'api_url',
+        'apikey', 'api_key', 'secret_key', 'endpoint', 'streaming', 'override',
+        'amount_gen', 'max_context', 'single_line', 'use_sysprompt'
+    ];
+    if (garbageKeys.includes(lower)) return false;
+
+    return true;
+}
+
+// Populate ST Connection Profiles & Presets Cleanly
 function populateSTProfiles() {
     const profileSelect = $('#bpt_profile_select');
     if (!profileSelect.length) return;
@@ -218,59 +248,83 @@ function populateSTProfiles() {
     const context = getSTContext();
     const profileSet = new Set();
 
-    // 1. Scan DOM select elements for Connection Profiles in ST UI
-    $('#connection_profile, #connection_profile_select, #api_profile, #profile_select, select[id*="connection_profile"], select[id*="connection"], select[id*="profile"]').each(function() {
-        $(this).find('option').each(function() {
+    // 1. Target specific ST UI Select Dropdowns for Connection Profiles & API Presets
+    const targetSelectors = [
+        '#connection_profile',
+        '#connection_profile_select',
+        '#api_preset',
+        '#api_preset_openai',
+        '#api_preset_textgen',
+        '#api_preset_claude',
+        '#api_preset_kobold',
+        '#api_preset_novel',
+        '#settings_preset_openai',
+        '#settings_preset_textgen',
+        '#settings_preset_claude',
+        '#settings_preset_kobold'
+    ];
+
+    targetSelectors.forEach(selector => {
+        $(selector).find('option').each(function() {
             const val = $(this).val() || $(this).text();
-            if (val && typeof val === 'string') {
-                const trimmed = val.trim();
-                if (trimmed && !trimmed.startsWith('--') && !trimmed.toLowerCase().includes('select profile') && !trimmed.toLowerCase().includes('select preset')) {
-                    profileSet.add(trimmed);
+            const text = $(this).text() || val;
+            [val, text].forEach(str => {
+                if (str && typeof str === 'string') {
+                    const trimmed = str.trim();
+                    if (isValidProfileName(trimmed)) {
+                        profileSet.add(trimmed);
+                    }
                 }
-            }
+            });
         });
     });
 
-    // 2. Scan Global Arrays & Objects
+    // 2. Target specific ST Global Arrays
     const arraySources = [
         window.connection_profiles,
-        window.api_profiles,
-        window.profiles,
         context.connection_profiles,
+        window.api_profiles,
         context.api_profiles,
-        context.profiles,
         window.openai_setting_names,
+        context.openai_setting_names,
         window.textgen_setting_names,
-        window.preset_names,
-        context.preset_names,
+        context.textgen_setting_names,
+        window.novelai_setting_names,
+        context.novelai_setting_names,
+        window.kobold_setting_names,
+        context.kobold_setting_names,
+        window.claude_setting_names,
+        context.claude_setting_names,
     ];
 
     arraySources.forEach(arr => {
         if (Array.isArray(arr)) {
             arr.forEach(item => {
-                const name = typeof item === 'string' ? item : (item.name || item.id || item.title);
-                if (name && typeof name === 'string' && name.trim()) {
+                let name = '';
+                if (typeof item === 'string') {
+                    name = item;
+                } else if (item && typeof item === 'object' and item !== null) {
+                    name = item.name || item.title || item.id || '';
+                }
+                if (name && typeof name === 'string' && isValidProfileName(name.trim())) {
                     profileSet.add(name.trim());
                 }
             });
         }
     });
 
+    // 3. Target specific ST Global Objects (only keys that pass validation)
     const objectSources = [
         window.connection_profiles,
-        window.api_profiles,
-        window.profiles,
         context.connection_profiles,
-        context.api_profiles,
-        context.profiles,
-        window.presets,
-        context.presets,
+        window.openai_settings,
+        context.openai_settings,
     ];
 
     objectSources.forEach(obj => {
-        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+        if (obj && typeof obj === 'object' && !Array.isArray(obj) && obj !== null) {
             Object.keys(obj).forEach(key => {
-                if (key && typeof key === 'string' && key.trim()) {
+                if (key && typeof key === 'string' && isValidProfileName(key.trim())) {
                     profileSet.add(key.trim());
                 }
             });
@@ -280,10 +334,10 @@ function populateSTProfiles() {
     const profiles = Array.from(profileSet).sort();
     const currentSettings = getSettings();
     profileSelect.empty();
-    profileSelect.append('<option value="">-- เลือก Connection Profile ใน SillyTavern --</option>');
+    profileSelect.append('<option value="">-- เลือก Connection Profile / API Preset --</option>');
 
     if (profiles.length === 0) {
-        profileSelect.append('<option value="" disabled>(ไม่พบ Connection Profile - กรุณาสร้างหรือโหลด Profile ใน ST)</option>');
+        profileSelect.append('<option value="" disabled>(ไม่พบ Connection Profile ใน ST - กรุณาสร้าง Profile หรือใช้ API หลัก)</option>');
     } else {
         profiles.forEach(name => {
             const selected = name === currentSettings.selectedProfile ? 'selected' : '';
@@ -448,7 +502,7 @@ function injectChatQuickButton() {
     if ($('#bpt_chat_quick_btn').length > 0) return;
 
     const quickBtnHtml = `
-    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.2.6)" type="button">
+    <button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.2.7)" type="button">
         <i class="fa-solid fa-child-reaching"></i> <span>Tracker</span>
     </button>`;
 
@@ -581,7 +635,7 @@ function initExtension() {
         <div id="body_position_tracker_settings" class="bpt_settings_container">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.2.6)</b>
+                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.2.7)</b>
                     <div class="inline-drawer-icon fa-solid fa-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
@@ -739,7 +793,7 @@ function initExtension() {
     updateUIStatus();
     injectChatQuickButton();
     isInitialized = true;
-    console.log('[BodyPositionTracker] Initialized successfully (v0.2.6).');
+    console.log('[BodyPositionTracker] Initialized successfully (v0.2.7).');
 }
 
 function tryInit() {
