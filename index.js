@@ -1,4 +1,4 @@
-// Body Position Tracker v0.4.6 - SillyTavern UI Extension
+// Body Position Tracker v0.4.7 - SillyTavern UI Extension
 
 let getContext, extension_settings, saveSettingsDebounced, setExtensionPrompt;
 let eventSource, event_types, saveChatDebounced, generateQuietPrompt;
@@ -101,23 +101,80 @@ function getSTContext() {
     return window.SillyTavern || window.ST || window || {};
 }
 
+const LOCAL_STORAGE_KEY = 'body_position_tracker_settings';
+
 function getSettings() {
     const context = getSTContext();
-    const settingsObj = (context.extension_settings || window.extension_settings || {});
-    if (!settingsObj[MODULE_NAME]) {
-        settingsObj[MODULE_NAME] = { ...DEFAULT_SETTINGS };
-    } else {
-        settingsObj[MODULE_NAME] = { ...DEFAULT_SETTINGS, ...settingsObj[MODULE_NAME] };
+    
+    if (!context.extension_settings && typeof window !== 'undefined') {
+        context.extension_settings = window.extension_settings || {};
     }
-    return settingsObj[MODULE_NAME];
+    if (typeof window !== 'undefined' && !window.extension_settings) {
+        window.extension_settings = context.extension_settings || {};
+    }
+
+    let stSettings = context.extension_settings || (typeof window !== 'undefined' ? window.extension_settings : {}) || {};
+    let savedLocal = {};
+
+    try {
+        if (typeof localStorage !== 'undefined') {
+            const localData = localStorage.getItem(LOCAL_STORAGE_KEY);
+            if (localData) {
+                savedLocal = JSON.parse(localData);
+            }
+        }
+    } catch (e) {
+        console.warn('[BodyPositionTracker] Could not load from localStorage:', e);
+    }
+
+    const currentModuleSettings = stSettings[MODULE_NAME] || {};
+    const mergedSettings = {
+        ...DEFAULT_SETTINGS,
+        ...currentModuleSettings,
+        ...savedLocal
+    };
+
+    stSettings[MODULE_NAME] = mergedSettings;
+    if (context && context.extension_settings) context.extension_settings[MODULE_NAME] = mergedSettings;
+    if (typeof window !== 'undefined' && window.extension_settings) window.extension_settings[MODULE_NAME] = mergedSettings;
+    if (typeof extension_settings === 'object' && extension_settings !== null) extension_settings[MODULE_NAME] = mergedSettings;
+
+    return mergedSettings;
 }
 
 function updateSettings(newSettings) {
     const settings = getSettings();
     Object.assign(settings, newSettings);
-    if (typeof saveSettingsDebounced === 'function') {
-        saveSettingsDebounced();
+
+    const context = getSTContext();
+    
+    if (context && context.extension_settings) {
+        context.extension_settings[MODULE_NAME] = settings;
     }
+    if (typeof window !== 'undefined' && window.extension_settings) {
+        window.extension_settings[MODULE_NAME] = settings;
+    }
+    if (typeof extension_settings === 'object' && extension_settings !== null) {
+        extension_settings[MODULE_NAME] = settings;
+    }
+
+    try {
+        if (typeof localStorage !== 'undefined') {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(settings));
+        }
+    } catch (e) {
+        console.warn('[BodyPositionTracker] Could not save to localStorage:', e);
+    }
+
+    const saveFn = saveSettingsDebounced || (context && context.saveSettingsDebounced) || (typeof window !== 'undefined' ? window.saveSettingsDebounced : null);
+    if (typeof saveFn === 'function') {
+        try {
+            saveFn();
+        } catch (e) {
+            console.warn('[BodyPositionTracker] saveSettingsDebounced error:', e);
+        }
+    }
+
     applyLiveModalStyles();
 }
 
@@ -613,7 +670,7 @@ function injectChatQuickButton() {
 
     const sendForm = $('#send_form, #chat_form, .chat_form, #form_sheath').first();
     if (sendForm.length) {
-        const btnHtml = `<button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.4.6)" type="button"><i class="fa-solid fa-child-reaching"></i> <span>Tracker</span></button>`;
+        const btnHtml = `<button id="bpt_chat_quick_btn" class="bpt_chat_quick_btn" title="View Body Position Tracker (v0.4.7)" type="button"><i class="fa-solid fa-child-reaching"></i> <span>Tracker</span></button>`;
         sendForm.append(btnHtml);
         $('#bpt_chat_quick_btn').on('click', function(e) {
             e.preventDefault();
@@ -711,7 +768,7 @@ function initExtension() {
         <div id="body_position_tracker_settings" class="bpt_settings_container">
             <div class="inline-drawer">
                 <div class="inline-drawer-toggle inline-drawer-header">
-                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.4.6)</b>
+                    <b><i class="fa-solid fa-child-reaching"></i> Body Position Tracker (v0.4.7)</b>
                     <div class="inline-drawer-icon fa-solid fa-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
@@ -1048,7 +1105,7 @@ function initExtension() {
     applyPromptInjection();
     updateUIStatus();
     isInitialized = true;
-    console.log('[BodyPositionTracker] Initialized successfully (v0.4.6).');
+    console.log('[BodyPositionTracker] Initialized successfully (v0.4.7).');
 }
 
 function tryInit() {

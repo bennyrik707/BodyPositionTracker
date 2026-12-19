@@ -1,8 +1,8 @@
-# Body Position Tracker (v0.4.6)
+# Body Position Tracker (v0.4.7)
 
 User Interface Extension for SillyTavern. Automatically tracks character body posture, clothing condition, and physical state during roleplay scenes.
 
-## Features (v0.4.6)
+## Features (v0.4.7)
 - Auto Tracking after NPC responses
 - Hidden Prompt Injection into context
 - Custom Extract Prompt & Injection Templates
